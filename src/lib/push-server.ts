@@ -371,7 +371,9 @@ function buildVisibleFirebaseMessage(params: {
         icon: "ic_launcher",
         sound: params.androidSound,
         channelId: params.androidChannelId,
-        clickAction: "FCM_PLUGIN_ACTIVITY",
+        // No clickAction: Android then opens the app's main screen on tap. The old
+        // "FCM_PLUGIN_ACTIVITY" only existed in the customer build, so tapping a
+        // driver notification did nothing.
         ...(boundedOffer ? { tag: collapseKey } : {}),
       },
     },
