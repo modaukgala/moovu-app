@@ -194,6 +194,29 @@ export default function TripReceiptPage() {
         })
         .filter((stop) => stop.address.trim())
     : [];
+  // Opens a printable copy in the phone's own browser, where Save to Files /
+  // Save as PDF work (the app's built-in web view ignores window.print()).
+  async function downloadPdf() {
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const res = await fetch(`/api/customer/receipt-link?tripId=${encodeURIComponent(tripId)}`, {
+        cache: "no-store", headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
+      });
+      const json = await res.json().catch(() => null);
+      if (!json?.ok) { setMsg(json?.error ?? "Could not prepare the PDF. Try again."); return; }
+      const link = new URL(json.path, window.location.origin).toString();
+      const { Capacitor } = await import("@capacitor/core");
+      if (Capacitor.isNativePlatform()) {
+        const { Browser } = await import("@capacitor/browser");
+        await Browser.open({ url: link, presentationStyle: "popover" });
+      } else {
+        window.open(link, "_blank", "noopener");
+      }
+    } catch {
+      setMsg("Could not open the PDF. Try again.");
+    }
+  }
+
   async function shareReceipt() {
     const url = window.location.href;
     if (navigator.share) {
@@ -290,7 +313,7 @@ export default function TripReceiptPage() {
 
         <div className="moovu-no-print rc-actions">
           <button type="button" className="rc-btn" onClick={() => void shareReceipt()}>Share</button>
-          <button type="button" className="rc-btn is-primary" onClick={() => window.print()}><Download aria-hidden="true" size={18} />Download PDF</button>
+          <button type="button" className="rc-btn is-primary" onClick={() => void downloadPdf()}><Download aria-hidden="true" size={18} />Download PDF</button>
         </div>
       </div>
     </main>
