@@ -170,3 +170,6 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 .rc-btn{height:48px;border-radius:15px;background:#fff;border:1px solid #e3e9f0;font-weight:600;color:#0f172a;display:flex;align-items:center;justify-content:center;gap:6px}
 .rc-btn.is-primary{background:var(--moovu-cta-gradient,#1f74c9);color:#fff;border:0;box-shadow:var(--moovu-cta-shadow,none)}
 @media print{.rc-screen{background:#fff!important}.rc-card{box-shadow:none;border:1px solid #ddd}.moovu-no-print{display:none!important}}
+/* Chat always opens above the app's bottom menu, with the typing box visible. */
+.moovu-chat-overlay{z-index:2147483000!important}
+.moovu-chat-overlay .moovu-chat-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 24px)}

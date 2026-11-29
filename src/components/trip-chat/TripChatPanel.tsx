@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MessageCircle } from "lucide-react";
 import { canSendChatDraft, shouldSendChatFromKeyboard } from "./composerPolicy";
 import { notifyInApp } from "@/lib/in-app-notifications";
@@ -447,7 +448,7 @@ export default function TripChatPanel({
         </span>
       </button>
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <TripChatErrorBoundary
           onClose={() => setOpen(false)}
           onRetry={() => {
@@ -456,8 +457,8 @@ export default function TripChatPanel({
             void loadMessages();
           }}
         >
-          <div className="fixed inset-0 z-[10000] bg-slate-950/45 backdrop-blur-sm">
-          <div className="flex min-h-[100dvh] items-end justify-center p-0 sm:items-center sm:p-5">
+          <div className="moovu-chat-overlay fixed inset-0 z-[10000] bg-slate-950/45 backdrop-blur-sm">
+          <div className="flex h-[100dvh] items-end justify-center p-0 sm:items-center sm:p-5">
             <section className="moovu-chat-sheet flex w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:rounded-[28px]">
               <header className="border-b border-slate-200 px-5 py-4">
                 <div className="flex items-start justify-between gap-3">
@@ -562,7 +563,8 @@ export default function TripChatPanel({
             </section>
           </div>
         </div>
-        </TripChatErrorBoundary>
+        </TripChatErrorBoundary>,
+        document.body,
       )}
     </>
   );
