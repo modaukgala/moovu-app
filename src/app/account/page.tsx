@@ -7,6 +7,7 @@ import CustomerBottomNav from "@/components/app-shell/CustomerBottomNav";
 import CustomerBackHomeNav from "@/components/app-shell/CustomerBackHomeNav";
 import CustomerProfileHeader from "@/components/customer/CustomerProfileHeader";
 import CustomerSettingsRow from "@/components/customer/CustomerSettingsRow";
+import RideRemindersToggle from "@/components/customer/RideRemindersToggle";
 import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
 import { supabaseClient } from "@/lib/supabase/client";
 
@@ -175,6 +176,7 @@ export default function CustomerAccountPage() {
           <CustomerSettingsRow href="/account/payment-methods" icon={CreditCard} label="Payment methods" detail="Cash and Pay Online" />
           <CustomerSettingsRow href="/account/moovu-plus" icon={Gift} label="MOOVU+ and credits" detail="Membership, promotional credit and referrals" />
           <CustomerSettingsRow href="/" icon={Bell} label="Notifications" detail="Manage trip updates from Home" />
+          <RideRemindersToggle />
         </section>
 
         <section className="customer-settings-section">
