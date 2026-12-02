@@ -11,6 +11,7 @@ import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
 import DriverSearchProgress from "@/components/customer/DriverSearchProgress";
 import CustomerBackHomeNav from "@/components/app-shell/CustomerBackHomeNav";
 import MoovuLoadingScreen from "@/components/customer/MoovuLoadingScreen";
+import SosButton from "@/components/safety/SosButton";
 import TripChatPanel from "@/components/trip-chat/TripChatPanel";
 import { notifyInApp } from "@/lib/in-app-notifications";
 import {
@@ -1866,13 +1867,7 @@ export default function RideTrackingPage() {
                   <Link href={`/ride/${trip.id}/share`} className="moovu-btn moovu-btn-primary justify-center">
                     Share Trip
                   </Link>
-                  <button
-                    type="button"
-                    className="moovu-btn moovu-btn-secondary"
-                    onClick={() => setMsg("SOS support is coming soon. For now, contact local emergency services if you are in immediate danger.")}
-                  >
-                    SOS Placeholder
-                  </button>
+                  <SosButton tripId={trip.id} shareHref={`/ride/${trip.id}/share`} className="moovu-btn moovu-btn-secondary" label="SOS emergency" />
                 </div>
               </div>
             )}
@@ -2171,6 +2166,10 @@ export default function RideTrackingPage() {
               <div ref={mapRef} className="h-full w-full bg-slate-100" />
             )}
           </section>
+
+          {["assigned", "arrived", "ongoing"].includes(String(trip.status)) ? (
+            <div className="sos-float"><SosButton tripId={trip.id} shareHref={`/ride/${trip.id}/share`} /></div>
+          ) : null}
 
           <div className="ctl-pill" role="status" aria-live="polite">
             <span className="ctl-dot" aria-hidden="true" />

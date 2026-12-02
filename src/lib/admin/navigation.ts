@@ -9,6 +9,7 @@ export type AdminNavItem = {
 // Admin redesign (27 Nov 2026): one clear menu; old-system pages hidden but kept.
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { href: "/admin", label: "Home", group: "Workspace" },
+  { href: "/admin/safety", label: "Safety (SOS)", group: "Operations" },
   { href: "/admin/trips", label: "Trips", group: "Operations" },
   { href: "/admin/dispatch", label: "Dispatch board", group: "Operations" },
   { href: "/admin/dispatch/map", label: "Dispatch map", group: "Operations" },

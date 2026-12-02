@@ -173,3 +173,15 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 /* Chat always opens above the app's bottom menu, with the typing box visible. */
 .moovu-chat-overlay{z-index:2147483000!important}
 .moovu-chat-overlay .moovu-chat-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 24px)}
+/* ---- SOS ---- */
+.sos-btn{min-width:52px;height:40px;padding:0 14px;border-radius:999px;background:#dc2626;color:#fff;font-weight:700;letter-spacing:.06em;border:0;box-shadow:0 8px 20px rgba(220,38,38,.35)}
+.sos-float{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 62px);z-index:7}
+.sos-overlay{position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end}
+.sos-sheet{width:100%;background:#fff;border-radius:26px 26px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);display:grid;gap:10px}
+.sos-status{font-size:16px;font-weight:600;color:#0f172a;text-align:center;padding:4px 0 6px}
+.sos-call{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#f1f5f9;color:#0f172a;font-weight:600}
+.sos-call.is-main{background:#dc2626;color:#fff;font-size:17px}
+.sos-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sos-safe,.sos-close{height:50px;border-radius:16px;font-weight:600;border:0}.sos-safe{background:#e8f1fb;color:#1f74c9}.sos-close{background:#f1f5f9;color:#334155}
+.ctl-actions:has(.sos-inline){grid-template-columns:auto 1fr 1fr}
+.ctl-btn.sos-inline{background:#dc2626;color:#fff;padding:0 16px;letter-spacing:.06em;font-weight:700}

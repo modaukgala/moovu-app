@@ -21,6 +21,7 @@ import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
 import DriverDrawer from "@/components/driver/home/DriverDrawer";
 import DriverMapSurface from "@/components/driver/home/DriverMapSurface";
 import { EndOtpBypassDialog, TripCompletionOverlay } from "@/components/driver/home/DriverDialogs";
+import SosButton from "@/components/safety/SosButton";
 import TripChatPanel from "@/components/trip-chat/TripChatPanel";
 import FloatingCustomerChat from "@/components/driver/home/FloatingCustomerChat";
 import NavigationChooser from "@/components/driver/home/NavigationChooser";
@@ -1474,6 +1475,7 @@ export default function DriverHomePage() {
                         {currentTrip.rider_phone ?? "Phone available when captured"}
                       </div>
                       <div className="ctl-actions mt-3">
+                        <SosButton tripId={currentTrip.id} className="ctl-btn sos-inline" label="SOS" />
                         {canOpenTripChat && <TripChatPanel tripId={currentTrip.id} label="Message" buttonClassName="ctl-btn" />}
                         {currentTrip.rider_phone && (
                           <a href={`tel:${currentTrip.rider_phone}`} className="ctl-btn is-primary">
@@ -1778,13 +1780,9 @@ export default function DriverHomePage() {
                   >
                     Share trip
                   </button>
-                  <button
-                    type="button"
-                    className="moovu-btn moovu-btn-secondary justify-start"
-                    onClick={() => showDriverActionError("Emergency support is coming soon. For urgent danger, contact local emergency services immediately.")}
-                  >
-                    Emergency support
-                  </button>
+                  {currentTrip ? (
+                    <SosButton tripId={currentTrip.id} className="moovu-btn moovu-btn-secondary justify-start" label="SOS emergency" />
+                  ) : null}
                   <button
                     type="button"
                     className="moovu-btn moovu-btn-secondary justify-start"
