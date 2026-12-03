@@ -32,6 +32,9 @@ export default function TripOfferPanel({ offer, stops, secondsLeft, responding, 
         <div className="dp-offer-tags">
           <span className="dp-tag is-blue">{rideTypeLabel(offer.ride_option)}</span>
           <span className="dp-tag">{card ? <CreditCard aria-hidden="true" /> : <Banknote aria-hidden="true" />}{card ? "Card" : "Cash"}</span>
+          {offer.rider_first_name ? (
+            <span className="dp-tag">{offer.rider_first_name}{offer.rider_rating ? ` · ★ ${offer.rider_rating.average.toFixed(1)}` : " · New rider"}</span>
+          ) : null}
         </div>
 
         <div className="dp-offer-fare">{money(fare)}</div>

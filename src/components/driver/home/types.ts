@@ -1,6 +1,8 @@
 export type Offer = {
   id: string;
   dispatch_offer_id?: string;
+  rider_first_name?: string | null;
+  rider_rating?: { average: number; count: number } | null;
   status: string;
   offer_status: string;
   offer_expires_at: string | null;

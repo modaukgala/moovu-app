@@ -19,6 +19,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { href: "/admin/onboarding", label: "Driver applications", group: "People" },
   { href: "/admin/selfies", label: "Driver selfies", group: "People" },
   { href: "/admin/car-pictures", label: "Car pictures", group: "People" },
+  { href: "/admin/ratings", label: "Ratings", group: "People" },
   { href: "/admin/link-driver", label: "Link driver account", group: "People", hidden: true },
   { href: "/admin/applications", label: "Old applications", group: "People", hidden: true },
   { href: "/admin/earnings", label: "Money overview", group: "Money" },

@@ -21,6 +21,7 @@ import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
 import DriverDrawer from "@/components/driver/home/DriverDrawer";
 import DriverMapSurface from "@/components/driver/home/DriverMapSurface";
 import { EndOtpBypassDialog, TripCompletionOverlay } from "@/components/driver/home/DriverDialogs";
+import RateRiderSheet from "@/components/ratings/RateRiderSheet";
 import SosButton from "@/components/safety/SosButton";
 import TripChatPanel from "@/components/trip-chat/TripChatPanel";
 import FloatingCustomerChat from "@/components/driver/home/FloatingCustomerChat";
@@ -108,6 +109,7 @@ export default function DriverHomePage() {
   const [showCancelTripForm, setShowCancelTripForm] = useState(false);
   const [cancelTripReason, setCancelTripReason] = useState<string>(DRIVER_CANCEL_REASONS[0]);
   const [completedFareSummary, setCompletedFareSummary] = useState<CompletedFareSummary | null>(null);
+  const [rateRider, setRateRider] = useState<{ tripId: string; riderName: string | null } | null>(null);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
   const [driverRealtimeConnected, setDriverRealtimeConnected] = useState(false);
   const completionRequestRef = useRef(false);
@@ -717,6 +719,7 @@ export default function DriverHomePage() {
         "Trip completed",
       );
       if (result?.ok) {
+        setRateRider({ tripId, riderName: currentTrip?.rider_name ?? null });
         // Close the end-trip boxes as soon as the server confirms, even if the fare summary is missing.
         setShowEndOtp(false);
         setShowEndOtpBypass(false);
@@ -1293,6 +1296,9 @@ export default function DriverHomePage() {
 
   return (
     <main className="moovu-page moovu-driver-shell text-black">
+      {rateRider && !completedFareSummary ? (
+        <RateRiderSheet tripId={rateRider.tripId} riderName={rateRider.riderName} onDone={() => setRateRider(null)} />
+      ) : null}
       {driverActionError && (
         <CenteredMessageBox
           title="Action needs attention"

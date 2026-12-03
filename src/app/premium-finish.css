@@ -198,3 +198,13 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 .ctl-car-name{font-weight:600;color:#0f172a;font-size:14.5px}
 .ctl-plate{white-space:nowrap;flex:none}
 .ctl-car-photo{width:112px;height:64px;object-fit:contain;flex:none}
+/* ---- Rating sheet ---- */
+.rate-overlay{position:fixed;inset:0;z-index:2147482000;background:rgba(15,23,42,.45);display:flex;align-items:flex-end}
+.rate-sheet{width:100%;background:#fff;border-radius:26px 26px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 18px);display:grid;gap:14px}
+.rate-title{font-size:19px;font-weight:650;color:#0f172a;text-align:center}
+.rate-stars{display:flex;justify-content:center;gap:8px}.rate-stars button{font-size:40px;line-height:1;color:#d7dee8;background:none;border:0;padding:2px}.rate-stars button.is-on{color:#f5a524}
+.rate-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.rate-tags button{padding:8px 12px;border-radius:999px;background:#f1f5f9;font-size:13px;font-weight:550;color:#334155;border:1px solid transparent}
+.rate-tags button.is-on{background:#e8f1fb;color:#1f74c9;border-color:#1f74c9}
+.rate-error{color:#b91c1c;font-size:13px;text-align:center}
+.rate-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px}.rate-skip,.rate-send{height:50px;border-radius:16px;font-weight:600;border:0}.rate-skip{background:#f1f5f9;color:#334155}
+.rate-send{background:var(--moovu-cta-gradient,#1f74c9);color:#fff}.rate-send:disabled{opacity:.5}

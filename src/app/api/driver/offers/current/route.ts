@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { riderRating } from "@/lib/ratings/riderRating";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getUserFromBearer } from "@/app/api/driver/utils";
 import { resolveDriverFinanceAuthority } from "@/lib/finance/phase2DriverEligibility";
 
 const TRIP_SELECT =
-  "id,driver_id,status,offer_status,offer_expires_at,pickup_address,dropoff_address,pickup_lat,pickup_lng,dropoff_lat,dropoff_lng,distance_km,duration_min,fare_amount,payment_method";
+  "id,driver_id,customer_id,rider_name,status,offer_status,offer_expires_at,pickup_address,dropoff_address,pickup_lat,pickup_lng,dropoff_lat,dropoff_lng,distance_km,duration_min,fare_amount,payment_method";
 const TRIP_SELECT_WITH_STOPS =
   `${TRIP_SELECT},ride_option,stops,original_fare,final_add_stop_increase,final_fare,stop_waiting_fee`;
 
@@ -147,7 +148,9 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       ok: true,
-      offer: { ...trip, offer_expires_at: offerRow.accept_deadline_at, dispatch_offer_id: offerRow.broadcast_round_id ? offerRow.id : undefined },
+      offer: { ...trip, rider_first_name: String((trip as { rider_name?: string | null }).rider_name ?? "").trim().split(/\s+/)[0] || null,
+        rider_rating: await riderRating(supabaseAdmin, (trip as { customer_id?: string | null }).customer_id),
+        offer_expires_at: offerRow.accept_deadline_at, dispatch_offer_id: offerRow.broadcast_round_id ? offerRow.id : undefined },
     });
   } catch (error: unknown) {
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Server error" }, { status: 500 });

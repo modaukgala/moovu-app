@@ -2277,9 +2277,10 @@ export default function RideTrackingPage() {
             </div>
 
             {trip.status === "completed" ? (
-              <div className="ctl-actions">
+              <div className={`ctl-actions${!rating && trip.driver_id ? " is-three" : ""}`}>
+                {!rating && trip.driver_id ? <Link href={`/ride/${trip.id}/rate`} className="ctl-btn is-primary">★ Rate driver</Link> : null}
                 <button type="button" className="ctl-btn" onClick={() => setActiveDetailModal("receipt")}>Receipt</button>
-                <button type="button" className="ctl-btn is-primary" onClick={() => router.push("/book")}>Done</button>
+                <button type="button" className={`ctl-btn${rating || !trip.driver_id ? " is-primary" : ""}`} onClick={() => router.push("/book")}>Done</button>
               </div>
             ) : null}
 
