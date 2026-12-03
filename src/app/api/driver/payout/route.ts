@@ -66,11 +66,12 @@ export async function PUT(req: Request) {
   const { error } = await auth.admin.from("driver_payout_accounts").upsert({
     driver_id: auth.driverId,
     payshap_id: v.payshapId || null,
-    bank_name: v.bankName,
+    // PayShap-only drivers have no bank account: store nothing rather than blank text.
+    bank_name: v.bankName || null,
     account_holder: v.accountHolder,
-    account_number: v.accountNumber,
-    branch_code: v.branchCode,
-    account_type: v.accountType,
+    account_number: v.accountNumber || null,
+    branch_code: v.branchCode || null,
+    account_type: v.bankName ? v.accountType : null,
     verified_by_admin: false,
     updated_at: new Date().toISOString(),
   }, { onConflict: "driver_id" });

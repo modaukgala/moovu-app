@@ -76,9 +76,10 @@ export function normalizePayoutDetails(raw: unknown):
   if (value.accountNumber && !/^\d{6,16}$/.test(value.accountNumber)) {
     return { ok: false, error: "Enter a valid account number (digits only)." };
   }
-  if (value.branchCode && !/^\d{4,8}$/.test(value.branchCode)) {
-    return { ok: false, error: "Enter a valid branch code (digits only)." };
+  if (value.branchCode && !/^\d{6}$/.test(value.branchCode)) {
+    return { ok: false, error: "Enter your bank's 6-digit branch code." };
   }
+  if (!value.payshapId && !value.branchCode) return { ok: false, error: "Enter your bank's 6-digit branch code." };
   return { ok: true, value };
 }
 
