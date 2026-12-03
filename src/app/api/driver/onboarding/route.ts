@@ -1,3 +1,4 @@
+import { latestSelfie } from "@/lib/drivers/selfie";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { phase6Auth, phase6Owned } from "@/lib/drivers/phase6Server";
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
   if (body.action === "SUBMIT") {
     const owned = await phase6Owned(req, body.application);
     const draft = owned?.application.draft as Phase6Draft;
+    const selfie = owned?.application.driver_id ? await latestSelfie(supabaseAdmin, String(owned.application.driver_id)) : null;
+    if (!selfie || selfie.state === "none" || selfie.state === "rejected") return NextResponse.json({ error: "Take your face selfie before submitting." }, { status: 400 });
     if (!draft || !validSaIdentity(draft.personal?.id_number)) return NextResponse.json({ error: "Enter a valid South African ID number." }, { status: 400 });
     if (!isValidSaMobile(draft.personal?.phone) || !isValidSaMobile(draft.personal?.emergency_contact_phone) || !isValidVin(draft.vehicle?.vehicle_vin) || !isValidEngineNumber(draft.vehicle?.vehicle_engine_number) || !isValidVehicleRegistration(draft.vehicle?.vehicle_registration) || !isValidVehicleYear(draft.vehicle?.vehicle_year) || !isValidSeatingCapacity(draft.vehicle?.seating_capacity)) return NextResponse.json({ error: "Check phone numbers, VIN, engine number, registration, year and seats." }, { status: 400 });
   }

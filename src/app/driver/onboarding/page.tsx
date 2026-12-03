@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { supabaseClient } from "@/lib/supabase/client";
+import DriverSelfieCard from "@/components/driver/DriverSelfieCard";
 import Phase6Auth from "@/components/driver/Phase6Auth";
 import Phase6NotificationList from "@/components/driver/Phase6NotificationList";
 import { Capacitor } from "@capacitor/core";
@@ -35,6 +36,7 @@ export default function DriverOnboarding() {
   const [preview, setPreview] = useState<{ title: string; url: string } | null>(null);
   const previewUrl = useRef<string | null>(null);
   const pending = useRef<{ key: string; body: Record<string, unknown> } | null>(null);
+  const [selfieState, setSelfieState] = useState<string>("loading");
   const pendingEvidence = useRef<{ section: Phase6Section; requirement: string; id: string } | null>(null);
   const dirty = useRef(false);
   // Counts edits so typing during a background save is kept (never thrown away).
@@ -150,7 +152,8 @@ export default function DriverOnboarding() {
   const section = PHASE6_SECTIONS[Math.min(step, 3)];
   const editable = application && phase6Editable(application, section);
   const missing = application ? phase6MissingRequirements(application.draft) : null;
-  const missingCount = missing ? Object.values(missing).reduce((sum, items) => sum + items.length, 0) : 0;
+  const selfieMissing = selfieState === "none" || selfieState === "rejected";
+  const missingCount = (missing ? Object.values(missing).reduce((sum, items) => sum + items.length, 0) : 0) + (selfieMissing ? 1 : 0);
   const statusTitle: Record<string, string> = { DRAFT: "Draft in progress", SUBMITTED: "Submitted for review", RESUBMITTED: "Resubmitted for review", UNDER_REVIEW: "Under Admin review", CORRECTION_REQUESTED: "Changes requested", APPROVED: "Application approved", REJECTED: "Application rejected" };
   return <main className="moovu-page min-h-screen bg-[#f3f7fb] text-slate-900"><div className="mx-auto max-w-4xl pb-24">
     <div className="mb-4 flex items-center justify-between gap-3"><Link href="/driver" className="moovu-btn moovu-btn-secondary">← Driver home</Link><span className="text-xs font-bold uppercase tracking-widest text-blue-700">MOOVU Driver</span></div>
@@ -163,6 +166,7 @@ export default function DriverOnboarding() {
       {application.status === "CORRECTION_REQUESTED" && <section className="my-4 rounded-lg border border-amber-300 bg-amber-50 p-4" aria-label="Action required"><p className="font-black uppercase text-amber-900">Action required</p>{reviews.filter(review => review.action === "CORRECTION_REQUESTED" && review.source_version === application.version).map((review, index) => <p key={index} className="mt-2 text-sm text-amber-950"><strong>{review.target?.requirement ? PHASE6_EVIDENCE_LABELS[review.target.requirement] ?? "Evidence" : review.target?.reason_category ?? "Correction"}</strong><br />{review.reason}</p>)}<p className="mt-2 text-sm text-amber-900">Replace the requested image, save, then resubmit. Your other evidence remains in the application.</p></section>}
       <nav aria-label="Onboarding steps" className="my-4 grid grid-cols-2 gap-2 sm:grid-cols-5">{steps.map((name, index) => <button key={name} type="button" aria-current={step === index ? "step" : undefined} disabled={busy || dirty.current || !!pending.current} className={`min-h-12 rounded-2xl border px-3 py-2 text-left text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${step === index ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 bg-white text-slate-700"}`} onClick={() => setStep(index)}><span className="block text-xs opacity-75">{index + 1} of 5</span>{name}</button>)}</nav>
       <div className="moovu-card p-4 sm:p-6"><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Step {step + 1} of {steps.length}</p><h2 className="mb-4 mt-1 text-2xl font-bold">{steps[step]}</h2>
+      {(step === 0 || step === 4) && <div className="my-4"><p className="mb-2 text-sm font-semibold text-slate-800">Face selfie (required)</p><DriverSelfieCard alwaysShow onStateChange={setSelfieState} /></div>}
       {step < 4 ? <fieldset disabled={!editable || busy || !!pending.current} className="space-y-4">
         {!editable && <p>This section is protected. Admin may request a scoped correction.</p>}
         {step === 3 && <p>This is a manual vehicle evidence checklist, not AI diagnosis or a roadworthiness certification.</p>}

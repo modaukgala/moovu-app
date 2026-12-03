@@ -24,9 +24,9 @@ export default function AdminSafetyPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const first = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 15000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
   }, [load]);
 
   async function update(id: string, status: "in_review" | "resolved") {
