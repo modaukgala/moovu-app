@@ -21,6 +21,7 @@ import { calculatePhase5Fare, phase5PolicyActive, phase5ServiceFeeTierBps } from
 import { fareQuoteMatches, priceStandardFare, universalFareIncreaseEnabled } from "@/lib/pricing/universalFare";
 import { normalizeCustomerPaymentMethod } from "@/lib/payments/customerPaymentMethod";
 import { SCHEDULED_RIDES_ENABLED } from "@/lib/release/releaseFlags";
+import { activationAt, scheduleTimeProblem } from "@/lib/scheduled/policy";
 import { ADMISSION_CLOSED_CODE, ADMISSION_CLOSED_MESSAGE, isAdmissionClosed } from "@/lib/maintenance/admission";
 
 function generateOtp() {
@@ -287,6 +288,13 @@ export async function POST(req: Request) {
     const scheduledDate =
       rideType === "scheduled" ? parseScheduledDate(scheduledForRaw) : null;
     const scheduledFor = scheduledDate ? scheduledDate.toISOString() : null;
+    if (rideType === "scheduled") {
+      const problem = scheduleTimeProblem(scheduledDate);
+      if (problem) return NextResponse.json({ ok: false, code: "SCHEDULE_TIME_INVALID", error: problem }, { status: 400 });
+      if (paymentMethod !== "online") {
+        return NextResponse.json({ ok: false, code: "SCHEDULED_CARD_ONLY", error: "Scheduled rides are paid by card when you book." }, { status: 400 });
+      }
+    }
 
     if (!pickupAddress || !dropoffAddress) {
       return NextResponse.json(
@@ -582,9 +590,7 @@ export async function POST(req: Request) {
     const scheduleStatus = rideType === "scheduled" ? "scheduled" : "none";
     const scheduledReleaseAt =
       rideType === "scheduled" && scheduledFor
-        ? new Date(
-            new Date(scheduledFor).getTime() - 15 * 60 * 1000,
-          ).toISOString()
+        ? activationAt(new Date(scheduledFor)).toISOString()
         : null;
 
     const tripPayload: Record<string, unknown> = {

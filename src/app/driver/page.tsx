@@ -38,6 +38,8 @@ import {
 } from "@/lib/maps/liveMapMarkers";
 import { LIVE_LOCATION_CONFIG } from "@/lib/location/liveLocationConfig";
 import LinkSignInPrompt from "@/components/auth/LinkSignInPrompt";
+import UpcomingScheduledRides from "@/components/driver/UpcomingScheduledRides";
+import { SCHEDULED_RIDES_ENABLED } from "@/lib/release/releaseFlags";
 import DriverSelfieCard from "@/components/driver/DriverSelfieCard";
 import DriverApplicationNudge from "@/components/driver/DriverApplicationNudge";
 import { isBackgroundLocationAvailable, startBackgroundLocation } from "@/lib/location/backgroundLocation";
@@ -1405,6 +1407,7 @@ export default function DriverHomePage() {
           <>
           <DriverApplicationNudge onNavigate={(path) => router.push(path)} />
           {driver?.id && driver.status === "approved" && !currentTrip ? <DriverSelfieCard /> : null}
+          {SCHEDULED_RIDES_ENABLED && driver?.id && driver.status === "approved" && !currentTrip ? <UpcomingScheduledRides /> : null}
           <div className="driver-map-first-layout">
             <section className="moovu-driver-home-stack">
               <DriverMapSurface

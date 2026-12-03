@@ -30,6 +30,7 @@ type CustomerTripStatusRow = {
   created_at: string | null;
   cancel_reason: string | null;
   scheduled_for: string | null;
+  scheduled_driver_id?: string | null;
   scheduled_release_at: string | null;
   ride_type: string | null;
   schedule_status: string | null;
@@ -189,6 +190,7 @@ export async function GET(req: Request) {
         created_at,
         cancel_reason,
         scheduled_for,
+        scheduled_driver_id,
         scheduled_release_at,
         ride_type,
         schedule_status,
@@ -241,6 +243,7 @@ export async function GET(req: Request) {
           created_at,
           cancel_reason,
           scheduled_for,
+          scheduled_driver_id,
           scheduled_release_at,
           ride_type,
           schedule_status,

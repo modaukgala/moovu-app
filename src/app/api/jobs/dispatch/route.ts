@@ -8,6 +8,8 @@ import { releaseDueScheduledTrips } from "@/lib/operations/releaseDueScheduledTr
 import { MAX_DISPATCH_ATTEMPTS, retryDelayMs } from "@/lib/dispatch/reliability";
 import { isNinetySecondDispatchEnabledFor } from "@/lib/dispatch/matchingWindowPolicy";
 import { sweepUnmatchedTrips } from "@/lib/dispatch/sweepUnmatchedTrips";
+import { sweepScheduledRides } from "@/lib/scheduled/sweep";
+import { SCHEDULED_RIDES_ENABLED } from "@/lib/release/releaseFlags";
 
 type ClaimedJob = {
   id: string;
@@ -210,6 +212,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: "Unauthorized dispatch cron." }, { status: 401 });
   }
   const sweep = await sweepUnmatchedTrips().catch((e: unknown) => ({ ok: false as const, error: String(e) }));
+  const scheduled = SCHEDULED_RIDES_ENABLED
+    ? await sweepScheduledRides().catch((e: unknown) => ({ error: e instanceof Error ? e.message : "scheduled sweep failed" }))
+    : null;
   if (!jobSecret) return NextResponse.json({ ok: false, sweep, error: "Dispatch worker secret missing." }, { status: 503 });
   const workerResponse = await POST(new Request(req.url, {
     method: "POST",
@@ -217,5 +222,5 @@ export async function GET(req: Request) {
     body: JSON.stringify({ limit: 20 }),
   }));
   const worker = await workerResponse.json().catch(() => null);
-  return NextResponse.json({ ok: true, sweep, worker });
+  return NextResponse.json({ ok: true, sweep, scheduled, worker });
 }

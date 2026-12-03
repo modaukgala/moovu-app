@@ -1,4 +1,4 @@
-export const SCHEDULED_RIDES_ENABLED = false;
+export const SCHEDULED_RIDES_ENABLED = true;
 
 export function phase6EligibilityEnabled(environment = process.env): boolean {
   const configured = environment.NEXT_PUBLIC_MOOVU_PHASE6_NEW_WORK_ELIGIBILITY

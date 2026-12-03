@@ -72,6 +72,7 @@ test("customer booking accepts cash and online while rejecting unknown payment m
     "@/lib/pricing/manualSurgeServer": {},
     "@/lib/pricing/universalFare": {},
     "@/lib/dispatch/dispatchTrip": {},
+    "@/lib/scheduled/policy": { activationAt: (d: Date) => d, scheduleTimeProblem: () => null },
     "@/lib/customer/auth": {},
     "@/lib/customer/server": { getAuthenticatedCustomer: async () => ({ ok: true, customer: { id: "customer-1", status: "active" }, supabaseAdmin: {} }) },
     "@/lib/server/phase4Rpc": { callPhase4Rpc: async () => ({ ok: true, result: { booking_blocked: false } }) },

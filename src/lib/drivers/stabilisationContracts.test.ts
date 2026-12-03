@@ -64,12 +64,14 @@ test("current trip and offer contracts contain only production-compatible states
   assert.deepEqual(ACTIVE_DRIVER_OFFER_STATUSES, ["pending","shown"]);
 });
 
-test("scheduled creation is gated at UI and API authority", () => {
-  assert.equal(SCHEDULED_RIDES_ENABLED, false);
+test("scheduled creation is gated at UI and API authority (switched on 3 Dec 2026, card-only)", () => {
+  assert.equal(SCHEDULED_RIDES_ENABLED, true);
   const route = readFileSync("src/app/api/customer/book-trip/route.ts", "utf8");
   const page = readFileSync("src/app/book/page.tsx", "utf8");
   assert.match(route, /SCHEDULED_RIDES_DISABLED/);
   assert.match(page, /disabled=\{!SCHEDULED_RIDES_ENABLED\}/);
+  assert.match(route, /SCHEDULED_CARD_ONLY/);
+  assert.match(route, /scheduleTimeProblem/);
 });
 
 test("atomic assignment and completion contracts remain server-side and idempotent", () => {

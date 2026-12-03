@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { dispatchTrip } from "@/lib/dispatch/dispatchTrip";
 import { enqueueDispatchJob } from "@/lib/dispatch/dispatchScheduler";
 import { shouldDispatchPaidTrip } from "@/lib/payments/onlinePayment";
+import { sendPushSafe } from "@/lib/push-server";
 
 type ClaimRow = {
   outcome: "START" | "RECOVER" | "BUSY" | "DONE" | "NOT_READY" | "NOT_AUTHORITY" | "DEFERRED";
@@ -13,6 +14,25 @@ type ClaimRow = {
   accept_deadline_at: string | null;
   offer_cycle: number | null;
 };
+
+/** Once per paid scheduled ride: tell approved, online drivers it's open to reserve. */
+async function announceScheduledRide(tripId: string) {
+  const { data: seen } = await supabaseAdmin.from("trip_events").select("id").eq("trip_id", tripId).eq("event_type", "scheduled_announced").limit(1);
+  if (seen?.length) return;
+  const { data: trip } = await supabaseAdmin.from("trips").select("scheduled_for,pickup_address,status").eq("id", tripId).maybeSingle();
+  if (!trip?.scheduled_for || trip.status !== "scheduled") return;
+  await supabaseAdmin.from("trip_events").insert({ trip_id: tripId, event_type: "scheduled_announced", message: "Paid scheduled ride announced to drivers." });
+  const { data: drivers } = await supabaseAdmin.from("drivers").select("id").eq("status", "approved").eq("online", true).limit(200);
+  const ids = (drivers ?? []).map((d) => d.id);
+  if (!ids.length) return;
+  const { data: accounts } = await supabaseAdmin.from("driver_accounts").select("user_id").in("driver_id", ids);
+  const userIds = (accounts ?? []).map((a) => String(a.user_id)).filter(Boolean);
+  const when = new Date(trip.scheduled_for).toLocaleString("en-ZA", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Johannesburg" });
+  if (userIds.length) {
+    await sendPushSafe({ userIds, role: "driver", title: "New scheduled ride to reserve",
+      body: `${when} from ${trip.pickup_address ?? "pickup"}. Paid by card. Open MOOVU to reserve it.`, url: "/driver" });
+  }
+}
 
 async function finish(paymentAttemptId: string, claimToken: string, success: boolean, reason?: string) {
   const { data, error } = await supabaseAdmin.rpc("finish_online_payment_dispatch", {
@@ -25,7 +45,7 @@ async function finish(paymentAttemptId: string, claimToken: string, success: boo
   return String(data);
 }
 
-export async function dispatchVerifiedOnlineTrip(paymentAttemptId: string) {
+export async function dispatchVerifiedOnlineTrip(paymentAttemptId: string, options: { preferredDriverId?: string | null } = {}) {
   const claimToken = crypto.randomUUID();
   const { data, error } = await supabaseAdmin.rpc("claim_online_payment_dispatch", {
     p_attempt_id: paymentAttemptId,
@@ -38,7 +58,10 @@ export async function dispatchVerifiedOnlineTrip(paymentAttemptId: string) {
   if (!claim) throw new Error("Payment dispatch claim returned no outcome.");
   if (claim.outcome === "BUSY") return { ok: true, deferred: true, reason: "ALREADY_IN_PROGRESS" };
   if (claim.outcome === "DONE") return { ok: true, deferred: false, reason: "ALREADY_DISPATCHED" };
-  if (claim.outcome === "DEFERRED") return { ok: true, deferred: true, reason: "SCHEDULED_TRIP" };
+  if (claim.outcome === "DEFERRED") {
+    if (claim.trip_id) await announceScheduledRide(claim.trip_id).catch(() => null);
+    return { ok: true, deferred: true, reason: "SCHEDULED_TRIP" };
+  }
   if (claim.outcome === "NOT_AUTHORITY") {
     throw new Error("Another verified payment attempt owns this booking's dispatch.");
   }
@@ -75,10 +98,15 @@ export async function dispatchVerifiedOnlineTrip(paymentAttemptId: string) {
     return { ok: true, deferred: false, reason: "ALREADY_HANDLED_OR_NOT_DISPATCHABLE" };
   }
 
-  const result = await dispatchTrip({
+  let result = await dispatchTrip({
     tripId: trip.id,
     paymentDispatch: { attemptId: paymentAttemptId, claimToken },
+    preferredDriverId: options.preferredDriverId ?? null,
   });
+  // Reserved driver not available (offline/busy): offer it to everyone instead.
+  if (!result.ok && options.preferredDriverId) {
+    result = await dispatchTrip({ tripId: trip.id, paymentDispatch: { attemptId: paymentAttemptId, claimToken } });
+  }
   if (result.ok && result.schedulerQueued === false) {
     throw new Error("Paid offer round needs expiry-job recovery.");
   }

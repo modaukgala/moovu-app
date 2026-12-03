@@ -65,6 +65,13 @@ import { supabaseClient } from "@/lib/supabase/client";
 import { formatFareRands } from "@/lib/pricing/fareDisplay";
 import { openHostedPaymentCheckout } from "@/lib/payments/checkoutNavigation";
 import { SCHEDULED_RIDES_ENABLED } from "@/lib/release/releaseFlags";
+import { scheduleTimeProblem, scheduleWindow } from "@/lib/scheduled/policy";
+
+/** "YYYY-MM-DDTHH:mm" in the phone's own time, for datetime-local inputs. */
+function localInputValue(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 import { usePageVisibility } from "@/hooks/usePageVisibility";
 
 type CustomerMe = {
@@ -210,6 +217,9 @@ export default function RiderBookingPage() {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [rideType, setRideType] = useState<"now" | "scheduled">("now");
   const [scheduledFor, setScheduledFor] = useState("");
+  useEffect(() => {
+    if (rideType === "scheduled" && paymentMethod !== "online") setPaymentMethod("online");
+  }, [rideType, paymentMethod]);
   const [selectedRideOption, setSelectedRideOption] = useState<RideOptionId>(
     DEFAULT_RIDE_OPTION_ID,
   );
@@ -1908,6 +1918,10 @@ export default function RiderBookingPage() {
       bookingRouteQuote = calc.routeQuote;
     }
 
+    if (rideType === "scheduled" && scheduledFor) {
+      const problem = scheduleTimeProblem(new Date(scheduledFor));
+      if (problem) { setMsg(problem); return; }
+    }
     if (rideType === "scheduled" && !scheduledFor) {
       setMsg("Please choose the scheduled pickup date and time.");
       return;
@@ -1977,7 +1991,8 @@ export default function RiderBookingPage() {
           routeQuote: bookingRouteQuote,
           rideType,
           rideOption: selectedRideOption,
-          scheduledFor: rideType === "scheduled" ? scheduledFor : null,
+          // datetime-local has no timezone: send the exact moment the customer picked.
+          scheduledFor: rideType === "scheduled" && scheduledFor ? new Date(scheduledFor).toISOString() : null,
           pickupInstruction: pickupInstruction.trim() || null,
           phase5ExpectedTotalCents: phase5Quote?.customerTotalCents ?? null,
           expectedRideFareCents: standardPricingQuote?.rideFareCents ?? null,
@@ -2773,11 +2788,12 @@ export default function RiderBookingPage() {
             type="datetime-local"
             className="moovu-input mt-2"
             value={scheduledFor}
+            min={localInputValue(scheduleWindow().earliest)}
+            max={localInputValue(scheduleWindow().latest)}
             onChange={(e) => setScheduledFor(e.target.value)}
           />
           <p className="mt-2 text-xs font-semibold leading-5 text-slate-600">
-            Schedule rides are released to nearby drivers before pickup time.
-            Fare is confirmed securely when you submit.
+            Book at least 1 hour and up to 7 days ahead. A driver reserves your ride in advance, and you&apos;ll be notified when they&apos;re on the way.
           </p>
         </div>
       )}
@@ -3517,11 +3533,20 @@ export default function RiderBookingPage() {
           <div className="customer-booking-payment mx-4 mt-3">
             <div className="moovu-field-label">How will you pay?</div>
             <div className="customer-booking-payment-options" role="group" aria-label="Payment method">
-              <button type="button" aria-pressed={paymentMethod === "cash"} className={paymentMethod === "cash" ? "is-selected" : ""} onClick={() => setPaymentMethod("cash")}>Cash</button>
+              {rideType !== "scheduled" && <button type="button" aria-pressed={paymentMethod === "cash"} className={paymentMethod === "cash" ? "is-selected" : ""} onClick={() => setPaymentMethod("cash")}>Cash</button>}
               <button type="button" aria-pressed={paymentMethod === "online"} className={paymentMethod === "online" ? "is-selected" : ""} onClick={() => setPaymentMethod("online")}>Card</button>
             </div>
-            {paymentMethod === "online" && <p className="customer-booking-payment-note">You pay by card first, then we find your driver.</p>}
-            <p className="customer-booking-payment-note">Free to cancel until a driver accepts. After that, a cancellation fee may apply.</p>
+            {rideType === "scheduled" ? (
+              <p className="customer-booking-payment-note">
+                Scheduled rides are paid by card in full when you book. You can cancel until 30 minutes before pickup;
+                you then get 90% back (10% covers payment fees) once MOOVU processes your refund. If we can&apos;t find a driver, you get 100% back.
+              </p>
+            ) : (
+              <>
+                {paymentMethod === "online" && <p className="customer-booking-payment-note">You pay by card first, then we find your driver.</p>}
+                <p className="customer-booking-payment-note">Free to cancel until a driver accepts. After that, a cancellation fee may apply.</p>
+              </>
+            )}
           </div>
 
           <details className="mx-4 mt-3 hidden customer-booking-favorites customer-booking-favorites-compact">

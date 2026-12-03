@@ -13,6 +13,7 @@ import CustomerBackHomeNav from "@/components/app-shell/CustomerBackHomeNav";
 import MoovuLoadingScreen from "@/components/customer/MoovuLoadingScreen";
 import CarIcon from "@/components/vehicles/CarIcon";
 import { carLook } from "@/lib/vehicles/carLook";
+import ScheduledRideCard from "@/components/customer/ScheduledRideCard";
 import SosButton from "@/components/safety/SosButton";
 import TripChatPanel from "@/components/trip-chat/TripChatPanel";
 import { notifyInApp } from "@/lib/in-app-notifications";
@@ -51,6 +52,7 @@ type RideTrip = {
   offer_status?: string | null;
   dispatch_cycle?: number | null;
   scheduled_for?: string | null;
+  scheduled_driver_id?: string | null;
   scheduled_release_at?: string | null;
   ride_type?: string | null;
   cancellation_fee_amount?: number | null;
@@ -1219,7 +1221,7 @@ export default function RideTrackingPage() {
 
   const searchingForDriver = useMemo(() => {
     if (!trip) return false;
-    return !trip.driver_id && ["requested", "offered", "scheduled"].includes(trip.status);
+    return !trip.driver_id && ["requested", "offered"].includes(trip.status);
   }, [trip]);
   const dispatchRound = Math.min(3, Math.max(1, Number(trip?.dispatch_cycle ?? 1)));
 
@@ -1319,6 +1321,7 @@ export default function RideTrackingPage() {
     if (!trip) return "Loading your trip";
     if (searchingForDriver) return "Finding your driver";
     switch (trip.status) {
+      case "scheduled": return "Ride scheduled";
       case "assigned": return "Driver on the way";
       case "arrived": return "Driver has arrived";
       case "ongoing": return "On your way";
@@ -2183,6 +2186,11 @@ export default function RideTrackingPage() {
           <section id="customer-driver-card" className="ctl-sheet" aria-label="Trip status">
             <div className="ctl-grab" aria-hidden="true" />
 
+            {trip.status === "scheduled" && trip.scheduled_for ? (
+              <ScheduledRideCard tripId={trip.id} scheduledFor={trip.scheduled_for} driverReserved={Boolean(trip.scheduled_driver_id)}
+                onCancelled={() => void loadTrip()} />
+            ) : null}
+
             {searchingForDriver ? (
               <>
                 <div>
@@ -2282,7 +2290,7 @@ export default function RideTrackingPage() {
                 <button key={action} type="button" onClick={() => setActiveDetailModal(action)}>{action === "support" ? "Help" : action === "route" ? "Route" : "Fare"}</button>
               ))}
               <button type="button" onClick={() => setDetailsMenuOpen(true)}>More</button>
-              {canCancel ? <button type="button" className="is-danger" onClick={() => setActiveDetailModal("support")}>Cancel trip</button> : null}
+              {canCancel && trip.status !== "scheduled" ? <button type="button" className="is-danger" onClick={() => setActiveDetailModal("support")}>Cancel trip</button> : null}
             </div>
           </section>
 
