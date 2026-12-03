@@ -14,3 +14,10 @@ test("cleans up how drivers typed their car", () => {
   assert.equal(carLook({ make: "Volkswagen", model: "Vw", color: "Dark silver" }).name, "Volkswagen");
   assert.equal(carLook({ make: "Unknownmake", model: "X1", color: "" }).shape, "sedan");
 });
+
+test("one picture per model and colour family", () => {
+  assert.equal(carLook({ make: "Suzuki", model: "Ertika", color: "Pearl white" }).slug, "suzuki-ertiga-white");
+  assert.equal(carLook({ make: "ertiga", model: "Suzuki", color: "White" }).slug, "suzuki-ertiga-white");
+  assert.equal(carLook({ make: "Suzuki", model: "Ertiga", color: "Silver Gray" }).slug, "suzuki-ertiga-silver");
+  assert.equal(carLook({ make: "Volkswagen", model: "Polo vivo", color: null }).slug, "volkswagen-polo-vivo-any");
+});

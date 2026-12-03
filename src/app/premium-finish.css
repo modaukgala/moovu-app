@@ -197,3 +197,4 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 .ctl-car-icon{width:96px;height:40px;flex:none}
 .ctl-car-name{font-weight:600;color:#0f172a;font-size:14.5px}
 .ctl-plate{white-space:nowrap;flex:none}
+.ctl-car-photo{width:112px;height:64px;object-fit:contain;flex:none}

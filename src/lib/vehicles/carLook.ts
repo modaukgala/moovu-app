@@ -22,7 +22,8 @@ const MODELS: Record<string, { name: string; make: string; shape: BodyShape }> =
   poloclassic: { name: "Polo Classic", make: "Volkswagen", shape: "sedan" },
   polo: { name: "Polo", make: "Volkswagen", shape: "hatch" },
   golf: { name: "Golf", make: "Volkswagen", shape: "hatch" }, golfiv: { name: "Golf", make: "Volkswagen", shape: "hatch" },
-  ertiga: { name: "Ertiga", make: "Suzuki", shape: "mpv" }, ciaz: { name: "Ciaz", make: "Suzuki", shape: "sedan" },
+  ertiga: { name: "Ertiga", make: "Suzuki", shape: "mpv" }, ertika: { name: "Ertiga", make: "Suzuki", shape: "mpv" },
+  ballade: { name: "Ballade", make: "Honda", shape: "sedan" }, grandi10: { name: "Grand i10", make: "Hyundai", shape: "hatch" }, ciaz: { name: "Ciaz", make: "Suzuki", shape: "sedan" },
   swift: { name: "Swift", make: "Suzuki", shape: "hatch" }, dzire: { name: "Dzire", make: "Suzuki", shape: "sedan" },
   rumion: { name: "Rumion", make: "Toyota", shape: "mpv" }, avanza: { name: "Avanza", make: "Toyota", shape: "mpv" },
   previa: { name: "Previa", make: "Toyota", shape: "mpv" }, corollaverso: { name: "Corolla Verso", make: "Toyota", shape: "mpv" },
@@ -52,6 +53,13 @@ const COLOURS: [RegExp, string][] = [
   [/brown|bronze/i, "#7c4a2d"], [/orange/i, "#f97316"], [/yellow/i, "#facc15"], [/green/i, "#15803d"],
 ];
 
+/** Basic colour families, so "Pearl white" and "Cream white" share one picture. */
+const COLOUR_GROUPS: [RegExp, string][] = [
+  [/white|pearl|cream/i, "White"], [/silver/i, "Silver"], [/gr[ae]y|charcoal|gun/i, "Grey"], [/black/i, "Black"],
+  [/maroon|meroon|burgundy|wine/i, "Maroon"], [/red/i, "Red"], [/blue|navy/i, "Blue"], [/gold|champagne|beige/i, "Gold"],
+  [/brown|bronze/i, "Brown"], [/orange/i, "Orange"], [/yellow/i, "Yellow"], [/green/i, "Green"],
+];
+
 const key = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const title = (v: string) => v.trim().replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -65,5 +73,7 @@ export function carLook(input: { make?: string | null; model?: string | null; co
   const name = known ? `${known.make} ${known.name}` : [make, /^\d{4}$|^vw$/i.test(String(input.model ?? "").trim()) ? "" : title(String(input.model ?? ""))].filter(Boolean).join(" ");
   const colourText = String(input.color ?? "").trim();
   const paint = COLOURS.find(([re]) => re.test(colourText))?.[1] ?? "#94a3b8";
-  return { name: name || "Car", colour: colourText ? title(colourText.replace(/meroon/i, "maroon")) : "", paint, shape: known?.shape ?? "sedan" as BodyShape };
+  const colourGroup = COLOUR_GROUPS.find(([re]) => re.test(colourText))?.[1] ?? "";
+  const slug = `${name || "car"}-${colourGroup || "any"}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return { slug, colourGroup, name: name || "Car", colour: colourText ? title(colourText.replace(/meroon/i, "maroon")) : "", paint, shape: known?.shape ?? "sedan" as BodyShape };
 }

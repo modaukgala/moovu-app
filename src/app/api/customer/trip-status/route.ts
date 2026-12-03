@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { driverPhotoUrl } from "@/lib/drivers/driverPhoto";
+import { carLook } from "@/lib/vehicles/carLook";
+import { carPictureUrl } from "@/lib/vehicles/carPictures";
 import { getAuthenticatedCustomer } from "@/lib/customer/server";
 
 type CustomerTripStatusRow = {
@@ -66,6 +68,7 @@ type CustomerTripDriverRow = {
   completed_trips_count?: number;
   average_rating?: number | null;
   photo_url?: string | null;
+  car_image_url?: string | null;
 };
 
 type TripEventRow = {
@@ -334,6 +337,7 @@ export async function GET(req: Request) {
           completed_trips_count: completedTripsCount ?? 0,
           average_rating: averageRating,
           photo_url: await driverPhotoUrl(auth.supabaseAdmin, driver.id),
+          car_image_url: await carPictureUrl(auth.supabaseAdmin, carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color }).slug),
         };
       }
     }

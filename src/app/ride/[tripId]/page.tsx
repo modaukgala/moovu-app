@@ -98,6 +98,7 @@ type Driver = {
   completed_trips_count?: number | null;
   average_rating?: number | null;
   photo_url?: string | null;
+  car_image_url?: string | null;
 };
 
 type Rating = {
@@ -2227,7 +2228,12 @@ export default function RideTrackingPage() {
               const look = carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color });
               return (
                 <div className="ctl-car">
-                  <CarIcon shape={look.shape} paint={look.paint} className="ctl-car-icon" title={`${look.colour} ${look.name}`.trim()} />
+                  {driver.car_image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={driver.car_image_url} alt={`${look.colour} ${look.name}`.trim()} className="ctl-car-photo" />
+                  ) : (
+                    <CarIcon shape={look.shape} paint={look.paint} className="ctl-car-icon" title={`${look.colour} ${look.name}`.trim()} />
+                  )}
                   <div className="min-w-0">
                     <div className="ctl-car-name">{look.name || carText}</div>
                     {look.colour ? <div className="ctl-driver-car">{look.colour}</div> : null}
