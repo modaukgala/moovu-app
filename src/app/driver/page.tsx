@@ -1482,8 +1482,10 @@ export default function DriverHomePage() {
                       <div className="mt-1 text-sm font-semibold text-slate-600">
                         {currentTrip.rider_phone ?? "Phone available when captured"}
                       </div>
-                      <div className="ctl-actions mt-3">
-                        <SosButton tripId={currentTrip.id} className="ctl-btn sos-inline" label="SOS" />
+                      <div className="dp-sos-row mt-3">
+                        <SosButton tripId={currentTrip.id} className="sos-mini" label="SOS" />
+                      </div>
+                      <div className="ctl-actions mt-2">
                         {canOpenTripChat && <TripChatPanel tripId={currentTrip.id} label="Message" buttonClassName="ctl-btn" />}
                         {currentTrip.rider_phone && (
                           <a href={`tel:${currentTrip.rider_phone}`} className="ctl-btn is-primary">

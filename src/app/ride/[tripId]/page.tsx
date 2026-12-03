@@ -2196,7 +2196,7 @@ export default function RideTrackingPage() {
             {canShowDriverDetails && ["assigned", "arrived", "ongoing"].includes(trip.status) ? (
               <div className="ctl-eta">
                 <b>{trip.status === "arrived" ? "Your driver is here" : driverEtaLabel}</b>
-                <span>{trip.status === "assigned" ? `away${driverDistanceKm != null ? ` · ${driverDistanceKm.toFixed(1)} km` : ""}` : trip.status === "ongoing" ? "to drop-off" : "Meet them at the pickup"}</span>
+                <span>{trip.status === "assigned" ? `away${driverDistanceKm != null && driverDistanceKm >= 0.1 ? ` · ${driverDistanceKm.toFixed(1)} km` : ""}` : trip.status === "ongoing" ? "to drop-off" : "Meet them at the pickup"}</span>
               </div>
             ) : null}
 
@@ -2207,47 +2207,39 @@ export default function RideTrackingPage() {
               </div>
             ) : null}
 
-            {canShowDriverDetails ? (
-              <div className="ctl-driver">
-                <div className="ctl-avatar">
-                  {driver?.photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={driver.photo_url} alt={`Photo of ${driverName}`} className="ctl-avatar-img" />
-                  ) : driverInitials(driver)}
-                </div>
-                <div className="min-w-0">
-                  <div className="ctl-driver-name">
-                    {driverName}
-                    {driver?.average_rating ? <span className="ctl-rating"> ★ {Number(driver.average_rating).toFixed(1)}</span> : null}
-                  </div>
-                  <div className="ctl-driver-car">Your driver</div>
-                </div>
-              </div>
-            ) : null}
             {canShowDriverDetails && driver ? (() => {
               const look = carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color });
               return (
-                <div className="ctl-car">
-                  {driver.car_image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={driver.car_image_url} alt={`${look.colour} ${look.name}`.trim()} className="ctl-car-photo" />
-                  ) : (
-                    <CarIcon shape={look.shape} paint={look.paint} className="ctl-car-icon" title={`${look.colour} ${look.name}`.trim()} />
-                  )}
-                  <div className="min-w-0">
-                    <div className="ctl-car-name">{look.name || carText}</div>
-                    {look.colour ? <div className="ctl-driver-car">{look.colour}</div> : null}
+                <div className="ctl-match">
+                  <div className="ctl-match-car">
+                    {driver.car_image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={driver.car_image_url} alt={`${look.colour} ${look.name}`.trim()} className="ctl-car-photo" />
+                    ) : (
+                      <CarIcon shape={look.shape} paint={look.paint} className="ctl-car-icon" title={`${look.colour} ${look.name}`.trim()} />
+                    )}
+                    <div className="ctl-match-carname">{[look.colour, look.name || carText].filter(Boolean).join(" ")}</div>
+                    {driver.vehicle_registration ? <div className="ctl-plate">{driver.vehicle_registration}</div> : null}
                   </div>
-                  {driver.vehicle_registration ? <div className="ctl-plate">{driver.vehicle_registration}</div> : null}
+                  <div className="ctl-match-driver">
+                    <div className="ctl-driver-name">{driverName.split(" ")[0]}</div>
+                    {driver.average_rating ? <div className="ctl-rating">★ {Number(driver.average_rating).toFixed(1)}</div> : <div className="ctl-rating is-new">New driver</div>}
+                    <div className="ctl-avatar">
+                      {driver.photo_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={driver.photo_url} alt={`Photo of ${driverName}`} className="ctl-avatar-img" />
+                      ) : driverInitials(driver)}
+                    </div>
+                  </div>
                 </div>
               );
             })() : null}
 
             {trip && ["assigned", "arrived"].includes(String(trip.status)) && !trip.start_otp_verified && trip.start_otp ? (
-              <div className="ctl-code" aria-label="Start code"><span>Give your driver this code when you get in</span><b>{String(trip.start_otp)}</b></div>
+              <div className="ctl-code" aria-label="Start code"><span>Start code for your driver</span><b>{String(trip.start_otp)}</b></div>
             ) : null}
             {trip && trip.status === "ongoing" && !trip.end_otp_verified && trip.end_otp ? (
-              <div className="ctl-code" aria-label="End code"><span>Give your driver this code when you arrive</span><b>{String(trip.end_otp)}</b></div>
+              <div className="ctl-code" aria-label="End code"><span>End code for your driver</span><b>{String(trip.end_otp)}</b></div>
             ) : null}
 
             {canShowDriverDetails && ["assigned", "arrived"].includes(trip.status) ? (
