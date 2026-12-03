@@ -37,6 +37,7 @@ import {
 } from "@/lib/maps/liveMapMarkers";
 import { LIVE_LOCATION_CONFIG } from "@/lib/location/liveLocationConfig";
 import LinkSignInPrompt from "@/components/auth/LinkSignInPrompt";
+import DriverPhotoPrompt from "@/components/driver/DriverPhotoPrompt";
 import DriverApplicationNudge from "@/components/driver/DriverApplicationNudge";
 import { isBackgroundLocationAvailable, startBackgroundLocation } from "@/lib/location/backgroundLocation";
 import { getMoovuCurrentPosition } from "@/lib/native-permissions";
@@ -1397,6 +1398,7 @@ export default function DriverHomePage() {
         ) : (
           <>
           <DriverApplicationNudge onNavigate={(path) => router.push(path)} />
+          {driver?.id && driver.status === "approved" && !currentTrip ? <DriverPhotoPrompt driverId={driver.id} /> : null}
           <div className="driver-map-first-layout">
             <section className="moovu-driver-home-stack">
               <DriverMapSurface

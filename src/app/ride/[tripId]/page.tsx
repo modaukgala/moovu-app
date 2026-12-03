@@ -95,6 +95,7 @@ type Driver = {
   verification_status?: string | null;
   completed_trips_count?: number | null;
   average_rating?: number | null;
+  photo_url?: string | null;
 };
 
 type Rating = {
@@ -2205,9 +2206,17 @@ export default function RideTrackingPage() {
 
             {canShowDriverDetails ? (
               <div className="ctl-driver">
-                <div className="ctl-avatar">{driverInitials(driver)}</div>
+                <div className="ctl-avatar">
+                  {driver?.photo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={driver.photo_url} alt={`Photo of ${driverName}`} className="ctl-avatar-img" />
+                  ) : driverInitials(driver)}
+                </div>
                 <div className="min-w-0">
-                  <div className="ctl-driver-name">{driverName}</div>
+                  <div className="ctl-driver-name">
+                    {driverName}
+                    {driver?.average_rating ? <span className="ctl-rating"> ★ {Number(driver.average_rating).toFixed(1)}</span> : null}
+                  </div>
                   <div className="ctl-driver-car">{carText}</div>
                 </div>
                 {driver?.vehicle_registration ? <div className="ctl-plate">{driver.vehicle_registration}</div> : null}

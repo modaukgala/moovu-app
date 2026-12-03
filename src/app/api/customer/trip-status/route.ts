@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { driverPhotoUrl } from "@/lib/drivers/driverPhoto";
 import { getAuthenticatedCustomer } from "@/lib/customer/server";
 
 type CustomerTripStatusRow = {
@@ -64,6 +65,7 @@ type CustomerTripDriverRow = {
   verification_status?: string | null;
   completed_trips_count?: number;
   average_rating?: number | null;
+  photo_url?: string | null;
 };
 
 type TripEventRow = {
@@ -331,6 +333,7 @@ export async function GET(req: Request) {
           ...driver,
           completed_trips_count: completedTripsCount ?? 0,
           average_rating: averageRating,
+          photo_url: await driverPhotoUrl(auth.supabaseAdmin, driver.id),
         };
       }
     }
