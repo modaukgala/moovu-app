@@ -66,6 +66,7 @@ import { formatFareRands } from "@/lib/pricing/fareDisplay";
 import { openHostedPaymentCheckout } from "@/lib/payments/checkoutNavigation";
 import { SCHEDULED_RIDES_ENABLED } from "@/lib/release/releaseFlags";
 import { scheduleTimeProblem, scheduleWindow } from "@/lib/scheduled/policy";
+import BookForSomeone, { type Passenger } from "@/components/customer/BookForSomeone";
 
 /** "YYYY-MM-DDTHH:mm" in the phone's own time, for datetime-local inputs. */
 function localInputValue(date: Date) {
@@ -217,6 +218,7 @@ export default function RiderBookingPage() {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [rideType, setRideType] = useState<"now" | "scheduled">("now");
   const [scheduledFor, setScheduledFor] = useState("");
+  const [passenger, setPassenger] = useState<Passenger | null>(null);
   useEffect(() => {
     if (rideType === "scheduled" && paymentMethod !== "online") setPaymentMethod("online");
   }, [rideType, paymentMethod]);
@@ -1993,6 +1995,8 @@ export default function RiderBookingPage() {
           rideOption: selectedRideOption,
           // datetime-local has no timezone: send the exact moment the customer picked.
           scheduledFor: rideType === "scheduled" && scheduledFor ? new Date(scheduledFor).toISOString() : null,
+          passengerName: passenger?.name ?? null,
+          passengerPhone: passenger?.phone ?? null,
           pickupInstruction: pickupInstruction.trim() || null,
           phase5ExpectedTotalCents: phase5Quote?.customerTotalCents ?? null,
           expectedRideFareCents: standardPricingQuote?.rideFareCents ?? null,
@@ -3633,6 +3637,7 @@ export default function RiderBookingPage() {
                     : `Book ${selectedRide.name}`}
             </button>
           </div>
+          <BookForSomeone passenger={passenger} onChange={setPassenger} />
         </div>
       </div>
       <NotificationPermissionReminder role="customer" active={!authLoading && Boolean(customer) && !legalAcceptanceRequired} />

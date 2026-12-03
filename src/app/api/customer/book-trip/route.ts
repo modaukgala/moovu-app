@@ -10,7 +10,7 @@ import {
 } from "@/lib/domain/fare";
 import { getActiveManualSurge } from "@/lib/pricing/manualSurgeServer";
 import { dispatchTrip } from "@/lib/dispatch/dispatchTrip";
-import { fullCustomerName } from "@/lib/customer/auth";
+import { fullCustomerName, normalizePhoneZA } from "@/lib/customer/auth";
 import { getAuthenticatedCustomer } from "@/lib/customer/server";
 import { notifyAdmins, notifyCustomerForTrip } from "@/lib/push-notify";
 import { calculateDrivingRoute } from "@/lib/maps/routeService";
@@ -89,6 +89,10 @@ type StopPayload = {
 };
 
 type BookTripBody = {
+  passengerName?: string | null;
+  passenger_name?: string | null;
+  passengerPhone?: string | null;
+  passenger_phone?: string | null;
   pickupAddress?: string | null;
   pickup_address?: string | null;
   pickup?: string | null;
@@ -581,10 +585,23 @@ export async function POST(req: Request) {
 
     const startOtp = generateOtp();
     const endOtp = generateOtp();
-    const riderName = fullCustomerName(
+    const bookerName = fullCustomerName(
       auth.customer.first_name,
       auth.customer.last_name,
     );
+    // Booking for someone else: the driver sees and calls the passenger; the account holder pays.
+    const passengerNameRaw = pickFirstString(body.passengerName, body.passenger_name).trim().replace(/\s+/g, " ").slice(0, 60);
+    const passengerPhoneRaw = pickFirstString(body.passengerPhone, body.passenger_phone);
+    const bookedFor = passengerNameRaw || passengerPhoneRaw
+      ? { name: passengerNameRaw, phone: normalizePhoneZA(passengerPhoneRaw) }
+      : null;
+    if (bookedFor && (bookedFor.name.length < 2 || !bookedFor.phone)) {
+      return NextResponse.json(
+        { ok: false, code: "PASSENGER_INVALID", error: "Enter the passenger's name and a valid South African phone number." },
+        { status: 400 },
+      );
+    }
+    const riderName = bookedFor ? bookedFor.name : bookerName;
 
     const initialStatus = rideType === "scheduled" ? "scheduled" : "requested";
     const scheduleStatus = rideType === "scheduled" ? "scheduled" : "none";
@@ -597,7 +614,7 @@ export async function POST(req: Request) {
       customer_id: auth.customer.id,
       customer_auth_user_id: auth.user.id,
       rider_name: riderName,
-      rider_phone: auth.customer.phone,
+      rider_phone: bookedFor?.phone ?? auth.customer.phone,
       pickup_address: pickupAddress,
       dropoff_address: dropoffAddress,
       pickup_lat: pickupLat,
@@ -637,6 +654,7 @@ export async function POST(req: Request) {
         stopWaiting,
         journeyFare,
         pickupInstruction: pickupInstruction || null,
+        bookedFor: bookedFor ? { name: bookedFor.name, phone: bookedFor.phone, bookerName } : null,
         finalFare: phase5Pricing
           ? phase5Pricing.customerTotalCents / 100
           : pricedFare.rideFareCents / 100,

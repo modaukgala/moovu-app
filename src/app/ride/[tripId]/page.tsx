@@ -14,6 +14,7 @@ import MoovuLoadingScreen from "@/components/customer/MoovuLoadingScreen";
 import CarIcon from "@/components/vehicles/CarIcon";
 import { carLook } from "@/lib/vehicles/carLook";
 import ScheduledRideCard from "@/components/customer/ScheduledRideCard";
+import { waLinkZA } from "@/lib/whatsapp";
 import SosButton from "@/components/safety/SosButton";
 import TripChatPanel from "@/components/trip-chat/TripChatPanel";
 import { notifyInApp } from "@/lib/in-app-notifications";
@@ -53,6 +54,7 @@ type RideTrip = {
   dispatch_cycle?: number | null;
   scheduled_for?: string | null;
   scheduled_driver_id?: string | null;
+  fare_breakdown?: unknown;
   scheduled_release_at?: string | null;
   ride_type?: string | null;
   cancellation_fee_amount?: number | null;
@@ -2270,6 +2272,27 @@ export default function RideTrackingPage() {
                 <div><i className="is-drop" /><b>{trip.dropoff_address}</b><span>Drop-off</span></div>
               </div>
             ) : null}
+
+            {(() => {
+              const bookedFor = (trip.fare_breakdown as { bookedFor?: { name?: string; phone?: string } | null } | null | undefined)?.bookedFor;
+              if (!bookedFor?.name || !bookedFor.phone || ["completed", "cancelled"].includes(String(trip.status))) return null;
+              const first = bookedFor.name.split(" ")[0];
+              const lines = [
+                `Hi ${first}, I booked you a MOOVU ride.`,
+                `Pickup: ${trip.pickup_address ?? ""}`,
+                `To: ${trip.dropoff_address ?? ""}`,
+                driver ? `Driver: ${driverName} · ${[driver.vehicle_color, driver.vehicle_make, driver.vehicle_model].filter(Boolean).join(" ")} · ${driver.vehicle_registration ?? ""}` : "We'll find a driver and they'll call you.",
+                trip.start_otp ? `Give the driver this code when you get in: ${trip.start_otp}` : "",
+                trip.end_otp ? `At the end, give this code: ${trip.end_otp}` : "",
+              ].filter(Boolean).join("\n");
+              const wa = waLinkZA(bookedFor.phone, lines);
+              return (
+                <div className="bfs-trip">
+                  <span>Booked for <strong>{bookedFor.name}</strong></span>
+                  {wa ? <a href={wa} target="_blank" rel="noopener noreferrer">Send {first} the trip</a> : null}
+                </div>
+              );
+            })()}
 
             <div className="ctl-fare">
               <span>{rideTypeLabel(trip.ride_type)} · {trip.payment_method === "online" ? "Card" : "Cash"}</span>
