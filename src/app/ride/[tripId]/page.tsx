@@ -11,6 +11,8 @@ import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
 import DriverSearchProgress from "@/components/customer/DriverSearchProgress";
 import CustomerBackHomeNav from "@/components/app-shell/CustomerBackHomeNav";
 import MoovuLoadingScreen from "@/components/customer/MoovuLoadingScreen";
+import CarIcon from "@/components/vehicles/CarIcon";
+import { carLook } from "@/lib/vehicles/carLook";
 import SosButton from "@/components/safety/SosButton";
 import TripChatPanel from "@/components/trip-chat/TripChatPanel";
 import { notifyInApp } from "@/lib/in-app-notifications";
@@ -2217,11 +2219,23 @@ export default function RideTrackingPage() {
                     {driverName}
                     {driver?.average_rating ? <span className="ctl-rating"> ★ {Number(driver.average_rating).toFixed(1)}</span> : null}
                   </div>
-                  <div className="ctl-driver-car">{carText}</div>
+                  <div className="ctl-driver-car">Your driver</div>
                 </div>
-                {driver?.vehicle_registration ? <div className="ctl-plate">{driver.vehicle_registration}</div> : null}
               </div>
             ) : null}
+            {canShowDriverDetails && driver ? (() => {
+              const look = carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color });
+              return (
+                <div className="ctl-car">
+                  <CarIcon shape={look.shape} paint={look.paint} className="ctl-car-icon" title={`${look.colour} ${look.name}`.trim()} />
+                  <div className="min-w-0">
+                    <div className="ctl-car-name">{look.name || carText}</div>
+                    {look.colour ? <div className="ctl-driver-car">{look.colour}</div> : null}
+                  </div>
+                  {driver.vehicle_registration ? <div className="ctl-plate">{driver.vehicle_registration}</div> : null}
+                </div>
+              );
+            })() : null}
 
             {trip && ["assigned", "arrived"].includes(String(trip.status)) && !trip.start_otp_verified && trip.start_otp ? (
               <div className="ctl-code" aria-label="Start code"><span>Give your driver this code when you get in</span><b>{String(trip.start_otp)}</b></div>

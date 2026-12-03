@@ -193,3 +193,7 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 .dp-photo-icon{width:42px;height:42px;border-radius:50%;background:#e8f1fb;color:#1f74c9;display:grid;place-items:center;flex:none}
 .dp-photo-btn{height:40px;padding:0 14px;border-radius:12px;background:#1f74c9;color:#fff;font-weight:600;border:0;flex:none}
 .dp-photo-error{color:#b91c1c!important}
+.ctl-car{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e8eef5;border-radius:18px;background:#f8fafc}
+.ctl-car-icon{width:96px;height:40px;flex:none}
+.ctl-car-name{font-weight:600;color:#0f172a;font-size:14.5px}
+.ctl-plate{white-space:nowrap;flex:none}
