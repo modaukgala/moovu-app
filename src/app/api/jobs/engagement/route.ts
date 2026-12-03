@@ -15,7 +15,8 @@ async function sendRideReminders() {
   const now = new Date();
   const slot = rideReminderSlot(now);
   if (!slot) return 0;
-  const fresh = new Date(now.getTime() - 15 * 60_000).toISOString();
+  // Drivers seen in the last hour (parked phones only report location when moving).
+  const fresh = new Date(now.getTime() - 60 * 60_000).toISOString();
   const { count: onlineDrivers } = await supabaseAdmin.from("drivers").select("id", { count: "exact", head: true })
     .eq("online", true).eq("busy", false).eq("is_deleted", false).gte("last_seen", fresh);
   if ((onlineDrivers ?? 0) < RIDE_REMINDER_MIN_FRESH_DRIVERS) return 0;

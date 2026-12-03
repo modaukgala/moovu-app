@@ -118,6 +118,20 @@ async function ensureCustomerProfile(params: {
     };
   }
 
+  if (insertError?.code === "23505") {
+    // The phone (or email) already belongs to another MOOVU account: the person
+    // signed up twice. Never link automatically; tell them how to get back in.
+    const byEmail = /email/i.test(`${insertError.message ?? ""} ${insertError.details ?? ""}`);
+    console.warn("[customer-identity] duplicate account", { field: byEmail ? "email" : "phone" });
+    return {
+      ok: false as const,
+      code: "ACCOUNT_EXISTS" as const,
+      error: byEmail
+        ? "This email is already on another MOOVU account. Sign out, then sign in with that account (use Forgot password if needed)."
+        : `The phone number ${normalizedPhone} already has a MOOVU account. Sign out, then sign in with that phone number (use Forgot password if needed), or message MOOVU on WhatsApp to merge your accounts.`,
+    };
+  }
+
   if (insertError || !inserted) {
     console.error("[customer-identity] persistence failed", { code: insertError?.code ?? "unknown" });
     return {

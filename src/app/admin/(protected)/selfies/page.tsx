@@ -39,6 +39,24 @@ export default function AdminSelfiesPage() {
     void load();
   }
 
+  const [missingCount, setMissingCount] = useState<number | null>(null);
+  const [reminded, setReminded] = useState<string | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(async () => {
+      const res = await fetch("/api/admin/selfies/remind", { cache: "no-store", headers: await headers() }).catch(() => null);
+      const json = await res?.json().catch(() => null);
+      if (json?.ok) setMissingCount(json.count);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  async function remindAll() {
+    if (!window.confirm(`Send a push to ${missingCount} driver(s) asking them to upload a selfie?`)) return;
+    setReminded("Sending…");
+    const res = await fetch("/api/admin/selfies/remind", { method: "POST", headers: await headers() }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    setReminded(json?.ok ? `Reminder sent to ${json.sent} driver(s).` : "Could not send. Try again.");
+  }
+
   const name = (i: Item) => `${i.driver?.first_name ?? ""} ${i.driver?.last_name ?? ""}`.trim() || "Driver";
 
   return (
@@ -47,6 +65,12 @@ export default function AdminSelfiesPage() {
         <h1 className="text-2xl font-semibold">Driver selfies</h1>
         <p className="text-sm text-slate-600">Check each selfie against the driver&apos;s ID. Riders only see a driver&apos;s photo after you approve it.</p>
       </header>
+      {missingCount ? (
+        <div className="ad-card mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span><strong>{missingCount}</strong> approved driver{missingCount === 1 ? "" : "s"} still need a selfie.</span>
+          {reminded ? <span className="text-sm text-slate-600">{reminded}</span> : <button type="button" className="ad-btn is-primary" onClick={() => void remindAll()}>Remind them</button>}
+        </div>
+      ) : null}
       {error && <div className="ad-card mb-3 text-red-700">{error}</div>}
       {items.length === 0 && !error && <div className="ad-card">No selfies to check.</div>}
       <div className="grid gap-3">
