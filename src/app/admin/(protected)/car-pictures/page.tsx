@@ -5,7 +5,7 @@ import CarIcon from "@/components/vehicles/CarIcon";
 import type { BodyShape } from "@/lib/vehicles/carLook";
 import { supabaseClient } from "@/lib/supabase/client";
 
-type Car = { slug: string; name: string; colour: string; shape: BodyShape; paint: string; drivers: number; years: string[]; picture: string | null };
+type Car = { slug: string; name: string; colour: string; shape: BodyShape; paint: string; drivers: number; years: string[]; picture: string | null; standIn?: boolean };
 
 async function token() {
   const { data: { session } } = await supabaseClient.auth.getSession();
@@ -46,7 +46,7 @@ export default function AdminCarPicturesPage() {
     setBusy(null); void load();
   }
 
-  const missing = cars.filter((c) => !c.picture).length;
+  const missing = cars.filter((c) => !c.picture || c.standIn).length;
   return (
     <main className="ad-page">
       <header className="mb-4">
@@ -72,7 +72,7 @@ export default function AdminCarPicturesPage() {
               <strong>{c.name}</strong> <span className="text-slate-600">· {c.colour}</span>
               <div className="text-xs text-slate-500">{c.drivers} driver{c.drivers === 1 ? "" : "s"}{c.years.length ? ` · years ${c.years.join(", ")}` : ""}</div>
             </div>
-            <span className="ad-badge">{c.picture ? "Has picture" : "Needs picture"}</span>
+            <span className="ad-badge">{c.picture ? (c.standIn ? "Using closest car" : "Has picture") : "Needs picture"}</span>
             <button type="button" className="ad-btn is-primary" disabled={busy === c.slug} onClick={() => { target.current = c.slug; picker.current?.click(); }}>
               {busy === c.slug ? "Uploading…" : c.picture ? "Replace" : "Upload picture"}
             </button>

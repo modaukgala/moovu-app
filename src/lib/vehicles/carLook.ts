@@ -68,7 +68,7 @@ export function carLook(input: { make?: string | null; model?: string | null; co
   const modelKey = key(input.model);
   // Drivers sometimes swap fields ("Polo / Bujwa", "Datsun Go / Datsun Go", "KUV / Mahindra").
   const known = MODELS[modelKey] ?? MODELS[makeKey] ?? MODELS[key(`${input.make}${input.model}`)]
-    ?? Object.entries(MODELS).find(([k]) => k.length > 3 && (modelKey.includes(k) || makeKey.includes(k)))?.[1];
+    ?? Object.entries(MODELS).find(([k]) => (k.length > 3 && (modelKey.includes(k) || makeKey.includes(k))) || (k.length === 3 && modelKey.startsWith(k)))?.[1];
   const make = known?.make ?? MAKE_ALIASES[makeKey] ?? MAKE_ALIASES[modelKey] ?? (input.make ? title(String(input.make)) : "");
   const name = known ? `${known.make} ${known.name}` : [make, /^\d{4}$|^vw$/i.test(String(input.model ?? "").trim()) ? "" : title(String(input.model ?? ""))].filter(Boolean).join(" ");
   const colourText = String(input.color ?? "").trim();

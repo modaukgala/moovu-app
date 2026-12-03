@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/auth/admin";
 import { carLook } from "@/lib/vehicles/carLook";
-import { CAR_PICTURE_BUCKET, CAR_PICTURE_FOLDER, carPictureFiles, carPictureUrl, forgetCarPictures } from "@/lib/vehicles/carPictures";
+import { CAR_PICTURE_BUCKET, CAR_PICTURE_FOLDER, carPictureFiles, carPictureForSlug, forgetCarPictures } from "@/lib/vehicles/carPictures";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -22,9 +22,11 @@ export async function GET(req: Request) {
     groups.set(look.slug, g);
   }
   await carPictureFiles(db, true);
-  const cars = await Promise.all([...groups.values()].map(async (g) => ({
-    ...g, years: [...g.years].sort(), picture: await carPictureUrl(db, g.slug),
-  })));
+  const cars = await Promise.all([...groups.values()].map(async (g) => {
+    const years = [...g.years].sort();
+    const pick = await carPictureForSlug(db, g.slug, years.length ? Number(years[years.length - 1]) : null);
+    return { ...g, years, picture: pick?.url ?? null, standIn: Boolean(pick && !pick.file.replace(/^builtin:/, "").startsWith(`${g.slug}.`) && !pick.file.replace(/^builtin:/, "").startsWith(`${g.slug}--`)) };
+  }));
   cars.sort((a, b) => Number(Boolean(a.picture)) - Number(Boolean(b.picture)) || b.drivers - a.drivers || a.name.localeCompare(b.name));
   return NextResponse.json({ ok: true, cars, missing: cars.filter((c) => !c.picture).length }, { headers: NO_STORE });
 }
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
   }
   const db = auth.supabaseAdmin;
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const old = (await carPictureFiles(db, true)).get(slug);
+  const old = (await carPictureFiles(db, true)).find((f) => f.slug === slug && f.year == null && !f.file.startsWith("builtin:"))?.file;
   const path = `${CAR_PICTURE_FOLDER}/${slug}.${ext}`;
   const { error } = await db.storage.from(CAR_PICTURE_BUCKET).upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: true });
   if (error) return NextResponse.json({ ok: false, error: "Upload failed. Try again." }, { status: 502, headers: NO_STORE });
@@ -57,8 +59,8 @@ export async function DELETE(req: Request) {
   if (!auth.ok) return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   const slug = new URL(req.url).searchParams.get("slug") ?? "";
   const db = auth.supabaseAdmin;
-  const file = (await carPictureFiles(db, true)).get(slug);
-  if (file) await db.storage.from(CAR_PICTURE_BUCKET).remove([`${CAR_PICTURE_FOLDER}/${file}`]);
+  const files = (await carPictureFiles(db, true)).filter((f) => f.slug === slug && !f.file.startsWith("builtin:")).map((f) => `${CAR_PICTURE_FOLDER}/${f.file}`);
+  if (files.length) await db.storage.from(CAR_PICTURE_BUCKET).remove(files);
   forgetCarPictures();
   return NextResponse.json({ ok: true }, { headers: NO_STORE });
 }

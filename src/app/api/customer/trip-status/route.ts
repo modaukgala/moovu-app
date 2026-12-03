@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { driverPhotoUrl } from "@/lib/drivers/driverPhoto";
-import { carLook } from "@/lib/vehicles/carLook";
 import { carPictureUrl } from "@/lib/vehicles/carPictures";
 import { getAuthenticatedCustomer } from "@/lib/customer/server";
 
@@ -337,7 +336,7 @@ export async function GET(req: Request) {
           completed_trips_count: completedTripsCount ?? 0,
           average_rating: averageRating,
           photo_url: await driverPhotoUrl(auth.supabaseAdmin, driver.id),
-          car_image_url: await carPictureUrl(auth.supabaseAdmin, carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color }).slug),
+          car_image_url: await carPictureUrl(auth.supabaseAdmin, { make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color, year: driver.vehicle_year }),
         };
       }
     }
