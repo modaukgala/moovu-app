@@ -47,13 +47,17 @@ type CompletionTrip = {
   financial_version?: number | null;
   phase5_policy_version?: string | null;
   phase5_driver_fare_basis_cents?: number | null;
+  phase5_ride_fare_cents?: number | null;
+  phase5_service_fee_cents?: number | null;
+  payment_method?: string | null;
 };
 
 const COMPLETE_SELECT = `
   id,status,driver_id,fare_amount,duration_min,distance_km,dropoff_lat,dropoff_lng,
   start_otp_verified,end_otp,end_otp_verified,trip_started_at,ride_option,original_fare,final_add_stop_increase,
   stop_waiting_fee,final_fare,route_distance_km,route_duration_min,estimated_fare,
-  actual_distance_km,actual_duration_min,financial_version,phase5_policy_version,phase5_driver_fare_basis_cents
+  actual_distance_km,actual_duration_min,financial_version,phase5_policy_version,phase5_driver_fare_basis_cents,
+  phase5_ride_fare_cents,phase5_service_fee_cents,payment_method
 `;
 
 type AtomicCompletionResult = {
@@ -106,6 +110,9 @@ export type CompleteTripServerResult =
       status: 200;
       message: string;
       fare: FinalFareBreakdown;
+      customerTotal: number;
+      bookingFee: number;
+      paymentMethod: string | null;
       commission: {
         skipped: boolean;
         fareAmount: number;
@@ -281,6 +288,12 @@ export async function completeTripServer(params: {
     adjustmentAmount: Math.round(Math.max(0, lockedFare.finalFare - bookingFare) * 100) / 100,
   };
   const fareAmount = fare.finalFare;
+  // What the customer actually pays: the amount shown at booking (ride + booking fee + any added stops).
+  const bookingFeeRands = trip.phase5_policy_version && trip.phase5_service_fee_cents ? Number(trip.phase5_service_fee_cents) / 100 : 0;
+  const customerTotal = Math.round(Math.max(
+    Number(trip.final_fare ?? trip.fare_amount ?? 0),
+    fare.finalFare + bookingFeeRands,
+  ) * 100) / 100;
 
   const { data: driver } = await supabaseAdmin
     .from("drivers")
@@ -333,20 +346,20 @@ export async function completeTripServer(params: {
     notifyCustomerForTrip(
       params.tripId,
       "Trip completed",
-      `Your trip is complete. Final fare: R${fare.finalFare.toFixed(2)}.`,
+      `Your trip is complete. Total: R${customerTotal.toFixed(2)}.`,
       `/ride/${params.tripId}`,
       { type: "trip_completed", tripId: params.tripId },
     ).catch(() => null),
     notifyDriverForTrip(
       params.tripId,
       params.mode === "admin" ? "Trip completed by MOOVU" : "Trip completed",
-      `Trip complete. Final fare: R${fare.finalFare.toFixed(2)}.`,
+      `Trip complete. Customer pays R${customerTotal.toFixed(2)}.`,
       "/driver/history",
       { type: "trip_completed", tripId: params.tripId },
     ).catch(() => null),
     notifyAdmins(
       params.mode === "bypass" ? "Trip completed without End OTP" : "Trip completed",
-      `Trip ${params.tripId} was completed. Final fare: R${fare.finalFare.toFixed(2)}.`,
+      `Trip ${params.tripId} was completed. Customer total: R${customerTotal.toFixed(2)}.`,
       `/admin/trips/${params.tripId}`,
     ).catch(() => null),
   ]);
@@ -356,6 +369,9 @@ export async function completeTripServer(params: {
     status: 200,
     message: "Trip completed successfully.",
     fare,
+    customerTotal,
+    bookingFee: bookingFeeRands,
+    paymentMethod: trip.payment_method ?? null,
     commission: {
       skipped: commissionResult.replayed,
       fareAmount: Number(commissionResult.fare_amount),

@@ -730,6 +730,9 @@ export default function DriverHomePage() {
         setCompletedFareSummary({
           tripId,
           finalFare: Number(result.fare.finalFare),
+          customerTotal: Number(result.customerTotal ?? result.fare.finalFare),
+          bookingFee: Number(result.bookingFee ?? 0),
+          paidByCard: String(result.paymentMethod ?? "").toLowerCase() === "online",
           driverNet: Number(result.commission?.driverNet ?? 0),
           commissionAmount: Number(result.commission?.commissionAmount ?? 0),
         });
@@ -771,7 +774,7 @@ export default function DriverHomePage() {
       }
       notifyInApp({
         title: "Payment received",
-        body: `${formatFareRands(completedFareSummary.finalFare)} marked as received.`,
+        body: `${formatFareRands(completedFareSummary.customerTotal)} marked as received.`,
         tone: "success",
       });
       setCompletedFareSummary(null);

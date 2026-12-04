@@ -111,12 +111,18 @@ export type TripActionResponse = {
   code?: string;
   referenceId?: string;
   fare?: { finalFare?: number };
+  customerTotal?: number;
+  bookingFee?: number;
+  paymentMethod?: string | null;
   commission?: { driverNet?: number; commissionAmount?: number };
 };
 
 export type CompletedFareSummary = {
   tripId: string;
   finalFare: number;
+  customerTotal: number;
+  bookingFee: number;
+  paidByCard: boolean;
   driverNet: number;
   commissionAmount: number;
 };

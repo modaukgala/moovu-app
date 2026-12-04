@@ -64,8 +64,14 @@ export function TripCompletionOverlay({ summary, confirming, onReceived, onHide 
     <div className="fixed inset-0 z-[12500] grid place-items-center bg-slate-950/60 p-4">
       <section className="w-full max-w-sm rounded-[28px] border border-emerald-100 bg-white p-6 shadow-[0_30px_90px_rgba(15,23,42,0.3)]" role="dialog" aria-modal="true" aria-labelledby="driver-final-fare-title">
         <div className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-black uppercase tracking-[0.14em] text-emerald-700">Trip completed</div>
-        <h2 id="driver-final-fare-title" className="mt-4 text-2xl font-black text-slate-950">Collect final fare</h2>
-        <div className="mt-5 rounded-3xl bg-slate-950 px-5 py-6 text-center text-white"><div className="text-xs font-black uppercase tracking-[0.16em] text-slate-300">Customer pays</div><div className="mt-2 text-5xl font-black">{money(summary.finalFare)}</div></div>
+        <h2 id="driver-final-fare-title" className="mt-4 text-2xl font-black text-slate-950">{summary.paidByCard ? "Paid by card" : "Collect from customer"}</h2>
+        <div className="mt-5 rounded-3xl bg-slate-950 px-5 py-6 text-center text-white">
+          <div className="text-xs font-black uppercase tracking-[0.16em] text-slate-300">{summary.paidByCard ? "Customer paid" : "Customer pays you"}</div>
+          <div className="mt-2 text-5xl font-black">{money(summary.customerTotal)}</div>
+          {summary.bookingFee > 0 ? (
+            <div className="mt-2 text-xs font-semibold text-slate-300">Ride {money(summary.finalFare)} + booking fee {money(summary.bookingFee)}{summary.paidByCard ? "" : " (the booking fee goes to MOOVU)"}</div>
+          ) : null}
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <div className="rounded-2xl bg-emerald-50 p-3"><span className="block text-xs font-bold text-emerald-700">Your earnings</span><strong className="mt-1 block text-lg text-emerald-950">{money(summary.driverNet)}</strong></div>
           <div className="rounded-2xl bg-blue-50 p-3"><span className="block text-xs font-bold text-blue-700">MOOVU commission</span><strong className="mt-1 block text-lg text-blue-950">{money(summary.commissionAmount)}</strong></div>
