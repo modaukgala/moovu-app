@@ -51,7 +51,7 @@ test("presentation changes retain the primary Group A, finance and dispatch acti
     "page.tsx": ["loadHome", "AdminSearch", "TripDispatchActions", "/admin/trips", "/admin/onboarding"],
     "business-management/page.tsx": ["ManualSurgeControl"],
     "drivers/page.tsx": ["loadDrivers", "/admin/link-driver", "/admin/onboarding"],
-    "drivers/[id]/page.tsx": ["setActiveTab", "/admin/onboarding"],
+    "drivers/[id]/page.tsx": ["/api/admin/drivers/${encodeURIComponent(driverId)}/overview", "/admin/onboarding"],
     "applications/page.tsx": ["loadApplications", "/admin/onboarding"],
     "onboarding/page.tsx": ["load(detail?.application.id)", "decision(\"APPROVED\"", "decision(\"REJECTED\""],
     "trips/page.tsx": ["refreshTrips", "/admin/trips/new"],

@@ -24,7 +24,7 @@ export const STAGE_LABEL: Record<DriverStage, string> = {
   draft: "Application not finished",
   not_started: "Signed up, not started",
   rejected: "Rejected",
-  old_system: "Old system",
+  old_system: "Joined before new process",
 };
 
 const clean = (value: unknown) => String(value ?? "").trim();

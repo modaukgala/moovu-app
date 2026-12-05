@@ -19,7 +19,7 @@ const TABS: { key: string; label: string; match: (r: Row) => boolean }[] = [
   { key: "review", label: "Waiting for review", match: r => r.stage === "review" },
   { key: "onboarding", label: "Still applying", match: r => r.stage === "draft" || r.stage === "corrections" },
   { key: "not_started", label: "Signed up, not started", match: r => r.stage === "not_started" },
-  { key: "old", label: "Old system", match: r => r.system === "old" },
+  { key: "old", label: "Joined before new process", match: r => r.system === "old" },
   { key: "off", label: "Deactivated & rejected", match: r => r.stage === "deactivated" || r.stage === "rejected" },
   { key: "delete", label: "Asked to delete account", match: r => Boolean(r.deletionRequest) },
   { key: "all", label: "Everyone", match: () => true },
@@ -46,6 +46,16 @@ export default function AdminDriversPage() {
     if (json?.ok) { setRows(json.drivers); setOldApps(json.oldApplications ?? []); setError(null); } else setError(json?.error ?? "Couldn't load drivers.");
   }, []);
   useEffect(() => { const t = window.setTimeout(() => void loadDrivers(), 0); return () => window.clearTimeout(t); }, [loadDrivers]);
+  const [remindMsg, setRemindMsg] = useState<string | null>(null);
+  const [reminding, setReminding] = useState(false);
+  async function remindAll() {
+    setReminding(true); setRemindMsg(null);
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const res = await fetch("/api/admin/drivers/remind-application", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ all: true }) }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    setReminding(false);
+    setRemindMsg(json?.ok ? `Reminder sent to ${json.sent} driver${json.sent === 1 ? "" : "s"}${json.withoutLogin ? ` (${json.withoutLogin} have no login, so WhatsApp them)` : ""}. Each driver gets at most one a day.` : json?.error ?? "Couldn't send reminders.");
+  }
 
   const counts = useMemo(() => Object.fromEntries(TABS.map(t => [t.key, (rows ?? []).filter(t.match).length])), [rows]);
   const shown = useMemo(() => {
@@ -59,7 +69,7 @@ export default function AdminDriversPage() {
       <header className="ad-head flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1>Drivers</h1>
-          <p>Everyone who drives or applied to drive, from the old and new onboarding, in one list.</p>
+          <p>Everyone who drives or applied to drive, in one list. Tap a driver to see their application and activity.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/admin/onboarding" className="ad-btn">Review applications</Link>
@@ -80,7 +90,13 @@ export default function AdminDriversPage() {
         {!q && (
           <div className="ad-tabs">
             {TABS.map(t => <button key={t.key} type="button" className={tab === t.key ? "is-on" : ""} onClick={() => setTab(t.key)}>{t.label} ({counts[t.key] ?? 0})</button>)}
-            {oldApps.length > 0 && <button type="button" className={tab === "oldapps" ? "is-on" : ""} onClick={() => setTab("oldapps")}>Old applications, no account ({oldApps.length})</button>}
+            {oldApps.length > 0 && <button type="button" className={tab === "oldapps" ? "is-on" : ""} onClick={() => setTab("oldapps")}>Early sign-ups, no account ({oldApps.length})</button>}
+          </div>
+        )}
+        {tab === "onboarding" && !q && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 p-3 text-sm">
+            <span>{remindMsg ?? "Nudge everyone who hasn't finished their application."}</span>
+            <button type="button" className="ad-btn is-primary" disabled={reminding} onClick={() => void remindAll()}>{reminding ? "Sending…" : "Remind all"}</button>
           </div>
         )}
         {error && <p className="ad-empty">{error}</p>}
