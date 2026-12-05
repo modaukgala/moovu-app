@@ -383,15 +383,9 @@ export async function POST(req: Request) {
       }
     }
 
-    if (distanceKm < originalDistanceKm || durationMin < originalDurationMin) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "Stop route cannot be shorter than the original route.",
-        },
-        { status: 400 },
-      );
-    }
+    // A stop route can come back slightly shorter than the direct route
+    // (map rounding / a smarter path). Never block: the fare is priced on the
+    // direct route and extra stop distance is floored at zero.
 
     const stopPoints = stops.map((stop) => ({
       lat: stop.lat!,
