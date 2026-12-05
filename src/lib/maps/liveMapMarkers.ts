@@ -117,3 +117,36 @@ export function fitBoundsToPoints(map: google.maps.Map, points: LatLngLiteral[])
     if (zoom && zoom > 16) map.setZoom(16);
   }, 250);
 }
+
+/** Car in a stage colour, with an optional number badge that matches its trip's pickup pin. */
+export function stageCarIcon(colour: string, badge?: number): google.maps.Icon {
+  const b = badge != null ? `<circle cx="44" cy="10" r="9" fill="${colour}" stroke="#fff" stroke-width="2"/><text x="44" y="14" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="900" fill="#fff">${badge}</text>` : "";
+  return {
+    url: svgUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 54 54">
+        <circle cx="27" cy="27" r="23" fill="#ffffff" stroke="${colour}" stroke-width="3"/>
+        <path d="M16 30.5 19.2 21c.55-1.65 1.9-2.5 3.65-2.5h8.3c1.75 0 3.1.85 3.65 2.5l3.2 9.5v6.2c0 .95-.78 1.8-1.75 1.8h-1.4c-.98 0-1.75-.85-1.75-1.8v-1H20.9v1c0 .95-.78 1.8-1.75 1.8h-1.4c-.98 0-1.75-.85-1.75-1.8v-6.2Z" fill="${colour}"/>
+        <path d="M21.3 21.5h11.4l1.8 5.2h-15l1.8-5.2Z" fill="#fff" opacity=".85"/>
+        <circle cx="20.9" cy="31.5" r="2.2" fill="#fff"/>
+        <circle cx="33.1" cy="31.5" r="2.2" fill="#fff"/>
+        ${b}
+      </svg>
+    `),
+    scaledSize: new window.google.maps.Size(54, 54),
+    anchor: new window.google.maps.Point(27, 27),
+  };
+}
+
+/** Pickup pin in a stage colour with a label (a trip number, or "P" while unassigned). */
+export function stagePinIcon(colour: string, label: string): google.maps.Icon {
+  return {
+    url: svgUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 42 42">
+        <circle cx="21" cy="21" r="18" fill="${colour}" stroke="#fff" stroke-width="2"/>
+        <text x="21" y="26" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="900" fill="#fff">${label}</text>
+      </svg>
+    `),
+    scaledSize: new window.google.maps.Size(42, 42),
+    anchor: new window.google.maps.Point(21, 21),
+  };
+}

@@ -9,8 +9,10 @@ import {
   createOrMoveMarker,
   fitBoundsToPoints,
   makeRouteRenderer,
-  stopMarkerIcon,
+  stageCarIcon,
+  stagePinIcon,
 } from "@/lib/maps/liveMapMarkers";
+import { headingWarning, pickupEstimate, stageOf, STAGE_STYLE, type MapStage } from "@/lib/dispatch/mapStages";
 import { supabaseClient } from "@/lib/supabase/client";
 import { usePageVisibility } from "@/hooks/usePageVisibility";
 
@@ -40,6 +42,8 @@ type TripMarker = {
   status: string;
   offer_status: string | null;
   created_at: string;
+  rider_name?: string | null;
+  driver_arrived_at?: string | null;
   driver: {
     id: string;
     name: string;
@@ -52,6 +56,20 @@ type TripMarker = {
     last_seen: string | null;
   } | null;
 };
+
+type AcceptedRow = {
+  trip: TripMarker;
+  number: number;
+  stage: MapStage;
+  driverPos: { lat: number; lng: number } | null;
+  estimate: { km: number; minutes: number } | null;
+  warning: "stale_gps" | "not_closer" | null;
+  lastSeen: string | null;
+};
+
+function esc(v: string) {
+  return v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+}
 
 declare global {
   interface Window {
@@ -74,6 +92,51 @@ export default function DispatchMapPage() {
   const [loaded, setLoaded] = useState(false);
   const refreshDebounceRef = useRef<number | null>(null);
   const isPageVisible = usePageVisibility();
+  const pickupLinesRef = useRef<google.maps.Polyline[]>([]);
+  const focusedRef = useRef(false);
+  const historyRef = useRef<Map<string, { at: number; km: number }[]>>(new Map());
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { const t = window.setInterval(() => setClock(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
+
+  // Accepted trips get a number shared by the driver's car and the pickup pin (oldest first).
+  const accepted = useMemo<AcceptedRow[]>(() => {
+    const now = Date.now();
+    return trips
+      .filter((t) => t.driver_id && ["assigned", "arrived", "ongoing"].includes(t.status))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((trip, i) => {
+        const live = drivers.find((d) => d.id === trip.driver_id);
+        const lat = live?.lat ?? trip.driver?.lat ?? null;
+        const lng = live?.lng ?? trip.driver?.lng ?? null;
+        const lastSeen = live?.last_seen ?? trip.driver?.last_seen ?? null;
+        const driverPos = lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+        const stage = stageOf(trip.status);
+        const estimate = driverPos ? pickupEstimate(driverPos, { lat: trip.pickup_lat, lng: trip.pickup_lng }) : null;
+        const history = historyRef.current.get(trip.id) ?? [];
+        const warning = stage === "to_pickup"
+          ? (estimate ? headingWarning({ now, lastSeenMs: lastSeen ? new Date(lastSeen).getTime() : null, km: estimate.km, history }) : "stale_gps")
+          : null;
+        return { trip, number: i + 1, stage, driverPos, estimate, warning, lastSeen };
+      });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trips, drivers, clock]);
+
+  useEffect(() => {
+    const now = Date.now();
+    const keep = new Set<string>();
+    for (const r of accepted) {
+      if (r.stage !== "to_pickup" || !r.estimate) continue;
+      keep.add(r.trip.id);
+      const h = historyRef.current.get(r.trip.id) ?? [];
+      if (!h.length || now - h[h.length - 1].at >= 20_000) h.push({ at: now, km: r.estimate.km });
+      historyRef.current.set(r.trip.id, h.filter((x) => now - x.at <= 10 * 60_000));
+    }
+    for (const id of historyRef.current.keys()) if (!keep.has(id)) historyRef.current.delete(id);
+  }, [accepted]);
+
+  const acceptedRef = useRef<AcceptedRow[]>([]);
+  const driversRef = useRef<DriverMarker[]>([]);
+  useEffect(() => { acceptedRef.current = accepted; driversRef.current = drivers; }, [accepted, drivers]);
 
   const getAccessToken = useCallback(async () => {
     const {
@@ -131,122 +194,132 @@ export default function DispatchMapPage() {
     if (!map || !window.google) return;
 
     clearMarkers(tripMarkersRef.current);
-    const routeSignature = JSON.stringify(
-      trips.map((trip) => [
-        trip.id,
-        trip.status,
-        trip.pickup_lat,
-        trip.pickup_lng,
-        trip.dropoff_lat,
-        trip.dropoff_lng,
-      ]),
-    );
+    for (const line of pickupLinesRef.current) line.setMap(null);
+    pickupLinesRef.current.length = 0;
+
+    // Full road routes only for trips in progress; drivers heading to pickup get a free dashed line.
+    const ongoing = trips.filter((t) => t.status === "ongoing");
+    const routeSignature = JSON.stringify(ongoing.map((t) => [t.id, t.pickup_lat, t.pickup_lng, t.dropoff_lat, t.dropoff_lng]));
     const routeChanged = routeSignatureRef.current !== routeSignature;
     if (routeChanged) {
       clearRoutes();
       routeSignatureRef.current = routeSignature;
     }
 
-    if (!infoWindowRef.current) {
-      infoWindowRef.current = new window.google.maps.InfoWindow();
-    }
-
+    if (!infoWindowRef.current) infoWindowRef.current = new window.google.maps.InfoWindow();
     const routeBoundsPoints: google.maps.LatLngLiteral[] = [];
 
-    const visibleDriverIds = new Set(drivers.map((driver) => driver.id));
+    const byDriver = new Map(accepted.map((r) => [r.trip.driver_id as string, r]));
+    const allDrivers = new Map<string, { id: string; name: string; phone: string | null; lat: number; lng: number; last_seen: string | null; online: boolean | null; busy: boolean | null }>();
+    for (const d of drivers) allDrivers.set(d.id, d);
+    for (const r of accepted) {
+      const d = r.trip.driver;
+      if (d && d.lat != null && d.lng != null && !allDrivers.has(d.id)) allDrivers.set(d.id, { ...d, lat: d.lat, lng: d.lng });
+    }
+
     for (const [driverId, marker] of driverMarkersRef.current) {
-      if (!visibleDriverIds.has(driverId)) {
+      if (!allDrivers.has(driverId)) {
         marker.setMap(null);
         driverMarkersRef.current.delete(driverId);
       }
     }
 
-    for (const d of drivers) {
+    for (const d of allDrivers.values()) {
+      const row = byDriver.get(d.id);
       const existingMarker = driverMarkersRef.current.get(d.id) ?? null;
       const marker = createOrMoveMarker({
         map,
         marker: existingMarker,
         position: { lat: d.lat, lng: d.lng },
-        title: d.name,
-        icon: carMarkerIcon(),
+        title: row ? `${d.name} · ${STAGE_STYLE[row.stage].label}` : d.name,
+        icon: row ? stageCarIcon(STAGE_STYLE[row.stage].colour, row.number) : carMarkerIcon(),
       });
-
-      if (!existingMarker) marker.addListener("click", () => {
-        infoWindowRef.current?.setContent(`
-          <div style="min-width:220px">
-            <div style="font-weight:600">${d.name}</div>
-            <div>Phone: ${d.phone ?? "—"}</div>
-            <div>Status: ${d.status ?? "—"}</div>
-            <div>Online: ${d.online ? "Yes" : "No"}</div>
-            <div>Busy: ${d.busy ? "Yes" : "No"}</div>
-            <div>Subscription: ${d.subscription_status ?? "—"}</div>
-            <div>Last seen: ${d.last_seen ? new Date(d.last_seen).toLocaleString() : "—"}</div>
-          </div>
-        `);
-        infoWindowRef.current?.open({ map, anchor: marker });
-      });
-
+      marker.setZIndex(row ? 20 : 10);
+      if (!existingMarker) {
+        marker.addListener("click", () => showDriver(d.id, marker));
+      }
       driverMarkersRef.current.set(d.id, marker);
     }
 
     for (const t of trips) {
-      const tripUrl = `/admin/trips/${t.id}`;
-
+      const row = accepted.find((r) => r.trip.id === t.id);
+      const stage = stageOf(t.status);
       const marker = new window.google.maps.Marker({
         map,
         position: { lat: t.pickup_lat, lng: t.pickup_lng },
-        title: `Trip ${t.id}`,
-        icon: stopMarkerIcon("P"),
+        title: `${STAGE_STYLE[stage].label} · ${t.pickup_address ?? "pickup"}`,
+        icon: stagePinIcon(STAGE_STYLE[stage].colour, row ? String(row.number) : "P"),
+        zIndex: 15,
       });
-
       marker.addListener("click", () => {
         infoWindowRef.current?.setContent(`
           <div style="min-width:240px">
-            <div style="font-weight:600">Trip ${t.id.slice(0, 8)}</div>
-            <div>Pickup: ${t.pickup_address ?? "—"}</div>
-            <div>Dropoff: ${t.dropoff_address ?? "—"}</div>
+            <div style="font-weight:700">${row ? `#${row.number} · ` : ""}${esc(STAGE_STYLE[stage].label)}</div>
+            <div>Customer: ${esc(t.rider_name ?? "—")}</div>
+            <div>Pickup: ${esc(t.pickup_address ?? "—")}</div>
+            <div>Dropoff: ${esc(t.dropoff_address ?? "—")}</div>
             <div>Fare: R${t.fare_amount ?? "—"}</div>
-            <div>Status: ${t.status}</div>
-            <div>Offer: ${t.offer_status ?? "—"}</div>
-            <div>Driver: ${t.driver?.name ?? "Unassigned"}</div>
-            <div style="margin-top:8px">
-              <a href="${tripUrl}" target="_blank" rel="noreferrer">Open trip</a>
-            </div>
+            <div>Driver: ${esc(t.driver?.name ?? "Not assigned yet")}</div>
+            ${row?.estimate && stage === "to_pickup" ? `<div><b>${row.estimate.km} km · about ${row.estimate.minutes} min</b> to pickup</div>` : ""}
+            <div style="margin-top:8px"><a href="/admin/trips/${encodeURIComponent(t.id)}" target="_blank" rel="noreferrer">Open trip</a></div>
           </div>
         `);
         infoWindowRef.current?.open({ map, anchor: marker });
       });
-
       tripMarkersRef.current.push(marker);
 
-      const hasRoute =
-        t.pickup_lat != null &&
-        t.pickup_lng != null &&
-        t.dropoff_lat != null &&
-        t.dropoff_lng != null;
-      if (routeChanged && hasRoute) {
+      if (row && (stage === "to_pickup" || stage === "arrived") && row.driverPos) {
+        pickupLinesRef.current.push(new window.google.maps.Polyline({
+          map,
+          path: [row.driverPos, { lat: t.pickup_lat, lng: t.pickup_lng }],
+          strokeOpacity: 0,
+          icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, strokeColor: STAGE_STYLE[stage].colour, strokeWeight: 3, scale: 3 }, offset: "0", repeat: "14px" }],
+        }));
+      }
+
+      if (routeChanged && stage === "on_trip" && t.dropoff_lat != null && t.dropoff_lng != null) {
         const origin = { lat: Number(t.pickup_lat), lng: Number(t.pickup_lng) };
         const destination = { lat: Number(t.dropoff_lat), lng: Number(t.dropoff_lng) };
         const renderer = makeRouteRenderer(map);
         routeRenderersRef.current.push(renderer);
         routeBoundsPoints.push(origin, destination);
-
         new window.google.maps.DirectionsService().route(
-          {
-            origin,
-            destination,
-            travelMode: window.google.maps.TravelMode.DRIVING,
-          },
-          (result, status) => {
-            if (status === "OK" && result) renderer.setDirections(result);
-          }
+          { origin, destination, travelMode: window.google.maps.TravelMode.DRIVING },
+          (result, status) => { if (status === "OK" && result) renderer.setDirections(result); },
         );
       }
     }
 
-    if (routeBoundsPoints.length > 0) {
-      fitBoundsToPoints(map, routeBoundsPoints);
-    }
+    if (routeBoundsPoints.length > 0 && !focusedRef.current) fitBoundsToPoints(map, routeBoundsPoints);
+  }
+
+  function showDriver(driverId: string, marker: google.maps.Marker) {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const row = acceptedRef.current.find((r) => r.trip.driver_id === driverId);
+    const d = driversRef.current.find((x) => x.id === driverId) ?? row?.trip.driver ?? null;
+    if (!d) return;
+    infoWindowRef.current?.setContent(`
+      <div style="min-width:220px">
+        <div style="font-weight:700">${esc(d.name)}</div>
+        <div>Phone: ${esc(d.phone ?? "—")}</div>
+        ${row ? `<div><b>#${row.number} · ${esc(STAGE_STYLE[row.stage].label)}</b></div><div>Customer: ${esc(row.trip.rider_name ?? "—")}</div>` : `<div>${d.busy ? "Busy" : "Available"}</div>`}
+        ${row?.estimate && row.stage === "to_pickup" ? `<div>${row.estimate.km} km · about ${row.estimate.minutes} min to pickup</div>` : ""}
+        <div>Last seen: ${d.last_seen ? new Date(d.last_seen).toLocaleTimeString("en-ZA") : "—"}</div>
+      </div>
+    `);
+    infoWindowRef.current?.open({ map, anchor: marker });
+  }
+
+  function focusRow(row: AcceptedRow) {
+    const map = mapInstanceRef.current;
+    if (!map || !window.google) return;
+    focusedRef.current = true;
+    const pickup = { lat: row.trip.pickup_lat, lng: row.trip.pickup_lng };
+    if (row.driverPos) fitBoundsToPoints(map, [row.driverPos, pickup]);
+    else { map.panTo(pickup); map.setZoom(15); }
+    const marker = row.trip.driver_id ? driverMarkersRef.current.get(row.trip.driver_id) : null;
+    if (marker && row.trip.driver_id) showDriver(row.trip.driver_id, marker);
   }
 
   useEffect(() => {
@@ -308,7 +381,7 @@ export default function DispatchMapPage() {
     if (!loaded) return;
     renderMarkers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, drivers, trips]);
+  }, [loaded, drivers, trips, accepted]);
 
   useReadLoop(mapRead, loadBoardMap, true, false);
 
@@ -361,7 +434,7 @@ export default function DispatchMapPage() {
               Live driver map
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/74">
-              Track online drivers and active trip pickup points in real time.
+              Each accepted trip has a number: the driver&apos;s car and the pickup pin share it, with a dashed line between them.
             </p>
           </div>
 
@@ -395,8 +468,51 @@ export default function DispatchMapPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-[34px] border border-[var(--moovu-border)] bg-white p-3 shadow-md">
-        <div ref={mapRef} className="h-[70vh] w-full rounded-[28px] bg-slate-100" />
+      <section className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="overflow-hidden rounded-[34px] border border-[var(--moovu-border)] bg-white p-3 shadow-md">
+          <div ref={mapRef} className="h-[70vh] w-full rounded-[28px] bg-slate-100" />
+          <div className="flex flex-wrap gap-3 px-2 pt-3 text-xs font-semibold text-slate-600">
+            <span className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded-full" style={{ background: "#1f74c9" }} />Available</span>
+            {(Object.keys(STAGE_STYLE) as MapStage[]).map((k) => (
+              <span key={k} className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded-full" style={{ background: STAGE_STYLE[k].colour }} />{STAGE_STYLE[k].label}</span>
+            ))}
+          </div>
+        </div>
+
+        <aside className="rounded-[28px] border border-[var(--moovu-border)] bg-white p-4 shadow-md">
+          <h2 className="text-lg font-black">On their way</h2>
+          <p className="text-xs text-slate-500">Accepted trips, closest to pickup first. Tap one to zoom in.</p>
+          <div className="mt-3 max-h-[64vh] space-y-2 overflow-auto">
+            {accepted.length === 0 && <p className="text-sm text-slate-500">No accepted trips right now.</p>}
+            {[...accepted].sort((a, b) => {
+              const order = { to_pickup: 0, arrived: 1, on_trip: 2, waiting: 3 } as const;
+              return order[a.stage] - order[b.stage] || (a.estimate?.km ?? 999) - (b.estimate?.km ?? 999);
+            }).map((r) => (
+              <button
+                key={r.trip.id}
+                type="button"
+                onClick={() => focusRow(r)}
+                className={`w-full rounded-2xl border p-3 text-left ${r.warning ? "border-red-300 bg-red-50" : "border-slate-200 bg-white"}`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-black text-white" style={{ background: STAGE_STYLE[r.stage].colour }}>{r.number}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-bold">{r.trip.driver?.name ?? "Driver"}</div>
+                    <div className="truncate text-xs text-slate-500">{STAGE_STYLE[r.stage].label} · {r.trip.rider_name ?? "Customer"}</div>
+                  </div>
+                  {r.stage === "to_pickup" && r.estimate && (
+                    <div className="text-right text-xs font-bold text-slate-800">{r.estimate.km} km<br /><span className="font-semibold text-slate-500">~{r.estimate.minutes} min</span></div>
+                  )}
+                </div>
+                {r.warning && (
+                  <div className="mt-2 text-xs font-bold text-red-700">
+                    {r.warning === "stale_gps" ? "GPS not updating, phone the driver" : "Not getting closer for 3+ min, check in"}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </aside>
       </section>
     </main>
   );

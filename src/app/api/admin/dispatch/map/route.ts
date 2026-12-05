@@ -31,6 +31,8 @@ type MapTripRow = {
   status: string;
   offer_status: string | null;
   created_at: string;
+  rider_name?: string | null;
+  driver_arrived_at?: string | null;
 };
 
 function errorMessage(error: unknown, fallback: string) {
@@ -64,7 +66,7 @@ export async function GET(req: Request) {
     const { data: trips, error: tErr } = await supabaseAdmin
       .from("trips")
       .select(
-        "id,driver_id,pickup_address,dropoff_address,pickup_lat,pickup_lng,dropoff_lat,dropoff_lng,fare_amount,status,offer_status,created_at"
+        "id,driver_id,pickup_address,dropoff_address,pickup_lat,pickup_lng,dropoff_lat,dropoff_lng,fare_amount,status,offer_status,created_at,rider_name,driver_arrived_at"
       )
       .in("status", ACTIVE_TRIP_STATUSES)
       .not("pickup_lat", "is", null)
@@ -126,6 +128,8 @@ export async function GET(req: Request) {
       status: trip.status,
       offer_status: trip.offer_status ?? null,
       created_at: trip.created_at,
+      rider_name: trip.rider_name ?? null,
+      driver_arrived_at: trip.driver_arrived_at ?? null,
       driver:
         trip.driver_id && tripDriversById[trip.driver_id]
           ? {
