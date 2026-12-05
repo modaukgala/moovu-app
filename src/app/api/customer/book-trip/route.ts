@@ -18,7 +18,7 @@ import { createRouteSignature } from "@/lib/maps/mapRequestPolicy";
 import { verifyRouteQuote } from "@/lib/maps/routeQuote";
 import { callPhase4Rpc } from "@/lib/server/phase4Rpc";
 import { calculatePhase5Fare, phase5PolicyActive, phase5ServiceFeeTierBps } from "@/lib/finance/phase5Fare";
-import { fareQuoteMatches, priceStandardFare, universalFareIncreaseEnabled } from "@/lib/pricing/universalFare";
+import { fareQuoteAcceptable, priceStandardFare, universalFareIncreaseEnabled } from "@/lib/pricing/universalFare";
 import { normalizeCustomerPaymentMethod } from "@/lib/payments/customerPaymentMethod";
 import { SCHEDULED_RIDES_ENABLED } from "@/lib/release/releaseFlags";
 import { activationAt, scheduleTimeProblem } from "@/lib/scheduled/policy";
@@ -322,6 +322,20 @@ export async function POST(req: Request) {
       );
     }
 
+    if (
+      Math.abs(pickupLat - dropoffLat) < 0.0005 &&
+      Math.abs(pickupLng - dropoffLng) < 0.0005
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "SAME_PICKUP_DESTINATION",
+          error: "Pickup and destination are the same. Choose where you're going.",
+        },
+        { status: 400 },
+      );
+    }
+
     if (distanceKm == null || durationMin == null) {
       return NextResponse.json(
         { ok: false, error: "Distance and duration are required." },
@@ -447,7 +461,6 @@ export async function POST(req: Request) {
 
       const now = Date.now();
       const scheduledMs = scheduledDate.getTime();
-      const minimumLeadMs = 15 * 60 * 1000;
 
       if (scheduledMs <= now) {
         return NextResponse.json(
@@ -456,15 +469,6 @@ export async function POST(req: Request) {
         );
       }
 
-      if (scheduledMs - now < minimumLeadMs) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: "Scheduled trips must be at least 15 minutes ahead.",
-          },
-          { status: 400 },
-        );
-      }
     }
 
     const activeSurge = await getActiveManualSurge();
@@ -531,7 +535,7 @@ export async function POST(req: Request) {
     const fareIncreaseEnabled = universalFareIncreaseEnabled();
     const pricedFare = priceStandardFare(finalFare, fareIncreaseEnabled);
     if ((fareIncreaseEnabled || body.expectedPricingVersion != null) &&
-      !fareQuoteMatches(pricedFare, body.expectedPricingVersion, body.expectedRideFareCents)) {
+      !fareQuoteAcceptable(pricedFare, body.expectedPricingVersion, body.expectedRideFareCents)) {
       return NextResponse.json({ ok: false, code: "FARE_QUOTE_CHANGED",
         error: "Your fare changed. Review the updated quote before booking." }, { status: 409 });
     }

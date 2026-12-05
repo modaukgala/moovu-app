@@ -36,7 +36,7 @@ export function createRouteQuote(
     durationMin: route.durationMin,
     originalDistanceKm: route.originalDistanceKm,
     originalDurationMin: route.originalDurationMin,
-    expiresAt: (options?.now ?? Date.now()) + (options?.ttlMs ?? 5 * 60_000),
+    expiresAt: (options?.now ?? Date.now()) + (options?.ttlMs ?? 15 * 60_000),
   };
   const payload = Buffer.from(JSON.stringify(quote)).toString("base64url");
   return `${payload}.${signature(payload, secret)}`;

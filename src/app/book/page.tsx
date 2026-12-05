@@ -1728,6 +1728,14 @@ export default function RiderBookingPage() {
       return null;
     }
 
+    if (
+      Math.abs(route.pickup.lat - route.dropoff.lat) < 0.0005 &&
+      Math.abs(route.pickup.lng - route.dropoff.lng) < 0.0005
+    ) {
+      setMsg("Pickup and destination are the same. Choose where you're going.");
+      return null;
+    }
+
     const waypoints = route.stops.map((stop) => ({
       lat: stop.lat,
       lng: stop.lng,

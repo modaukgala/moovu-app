@@ -65,3 +65,13 @@ test("15 percent commission and Driver remainder use the new fare once", () => {
     assert.equal(fare - commissionCents, totalCents - commissionCents);
   }
 });
+
+test("customer quote is accepted when the fare is unchanged or lower, not higher", async () => {
+  // @ts-expect-error Node strip-types needs the .ts extension.
+  const { fareQuoteAcceptable } = await import("./universalFare.ts");
+  const p = priceStandardFare(100, false);
+  assert.equal(fareQuoteAcceptable(p, p.version, p.rideFareCents), true);
+  assert.equal(fareQuoteAcceptable(p, p.version, p.rideFareCents + 300), true);
+  assert.equal(fareQuoteAcceptable(p, p.version, p.rideFareCents - 1), false);
+  assert.equal(fareQuoteAcceptable(p, "other", p.rideFareCents), false);
+});

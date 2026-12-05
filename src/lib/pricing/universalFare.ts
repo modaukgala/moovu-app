@@ -45,3 +45,15 @@ export function fareQuoteMatches(
 ): boolean {
   return expectedVersion === pricedFare.version && expectedRideFareCents === pricedFare.rideFareCents;
 }
+
+/** Customer booking: accept the quote if the fare is unchanged or has gone down; only a higher fare needs re-confirming. */
+export function fareQuoteAcceptable(
+  pricedFare: ReturnType<typeof priceStandardFare>,
+  expectedVersion: unknown,
+  expectedRideFareCents: unknown,
+): boolean {
+  if (fareQuoteMatches(pricedFare, expectedVersion, expectedRideFareCents)) return true;
+  return expectedVersion === pricedFare.version &&
+    typeof expectedRideFareCents === "number" && Number.isSafeInteger(expectedRideFareCents) &&
+    pricedFare.rideFareCents <= expectedRideFareCents;
+}
