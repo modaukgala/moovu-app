@@ -8,7 +8,7 @@ import {
   type Phase2ShadowRecoveryJob,
 } from "@/lib/finance/phase2ShadowRecovery";
 import { isOutboxDeliveryEnabled } from "@/lib/notifications/outboxDelivery";
-import { haversineKm, isFreshHeartbeat, minimumRequiredTripSeconds } from "@/lib/geo/tripGuards";
+import { COMPLETION_RADIUS_KM, haversineKm, isFreshHeartbeat, minimumRequiredTripSeconds } from "@/lib/geo/tripGuards";
 import { notifyAdmins, notifyCustomerForTrip, notifyDriverForTrip } from "@/lib/push-notify";
 import {
   completionSchemaErrorMessage,
@@ -254,11 +254,30 @@ export async function completeTripServer(params: {
 
   const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
   const minRequiredSeconds = minimumRequiredTripSeconds(Number(trip.duration_min ?? 0));
-  if (elapsedSeconds < minRequiredSeconds) {
+  // Early end is allowed when the customer gave the End OTP (present and agreeing),
+  // an admin completes it, or the driver's fresh GPS is within 400 m of the destination.
+  // The database enforces the same rule in phase05b_complete_trip.
+  let nearDestinationEarly = false;
+  if (elapsedSeconds < minRequiredSeconds && params.mode === "bypass") {
+    const { data: earlyDriver } = await supabaseAdmin
+      .from("drivers")
+      .select("lat,lng,last_seen")
+      .eq("id", trip.driver_id)
+      .maybeSingle();
+    const seenMs = earlyDriver?.last_seen ? new Date(earlyDriver.last_seen).getTime() : NaN;
+    nearDestinationEarly = Boolean(
+      earlyDriver?.lat != null && earlyDriver.lng != null &&
+      trip.dropoff_lat != null && trip.dropoff_lng != null &&
+      Number.isFinite(seenMs) && Date.now() - seenMs <= 3 * 60_000 &&
+      haversineKm(Number(earlyDriver.lat), Number(earlyDriver.lng), Number(trip.dropoff_lat), Number(trip.dropoff_lng)) <= COMPLETION_RADIUS_KM,
+    );
+  }
+  const earlyEndAllowed = params.mode === "otp" || params.mode === "admin" || nearDestinationEarly;
+  if (elapsedSeconds < minRequiredSeconds && !earlyEndAllowed) {
     return {
       ok: false,
       status: 400,
-      error: `Trip cannot be completed yet. Minimum required time is ${Math.ceil(minRequiredSeconds / 60)} min.`,
+      error: `Trip cannot be ended this early (minimum ${Math.ceil(minRequiredSeconds / 60)} min). Ask the customer for the end code, or end it at the destination.`,
     };
   }
 
