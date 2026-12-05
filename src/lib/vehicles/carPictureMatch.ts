@@ -8,6 +8,8 @@ const MODEL_STAND_INS: Record<string, string> = {
   "volkswagen": "volkswagen-polo",
   "suzuki-dzire": "suzuki-swift",
   "toyota-starlet": "suzuki-swift",
+  "mazda-madza": "mazda-mazda2",
+  "mazda-2": "mazda-mazda2",
 };
 const NEAR_COLOURS: Record<string, string[]> = {
   grey: ["silver"], silver: ["grey"], maroon: ["red", "brown"], brown: ["maroon"], gold: ["silver"], any: ["white", "silver", "grey"],
