@@ -16,7 +16,9 @@ function numericConfigValue(name: string) {
 test("network location publication uses a thirty-second cadence", () => {
   assert.equal(numericConfigValue("driverActiveHeartbeatMs"), LOCATION_PUBLISH_MS);
   assert.equal(numericConfigValue("driverMovingHeartbeatMs"), LOCATION_PUBLISH_MS);
-  assert.equal(numericConfigValue("idleHeartbeatMs"), LOCATION_PUBLISH_MS);
+  // Parked drivers publish less often, but always at least twice per GPS freshness window.
+  assert.equal(numericConfigValue("idleHeartbeatMs"), 45_000);
+  assert.ok(numericConfigValue("idleHeartbeatMs") * 2 <= DISPATCH_CONFIG.gpsFreshnessSeconds * 1000);
   assert.equal(numericConfigValue("customerTripLocationFallbackMs"), LOCATION_PUBLISH_MS);
   assert.equal(numericConfigValue("customerTripLocationHiddenFallbackMs"), LOCATION_PUBLISH_MS);
   assert.equal(numericConfigValue("adminDispatchMapRefreshMs"), LOCATION_PUBLISH_MS);

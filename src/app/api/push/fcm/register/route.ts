@@ -52,6 +52,9 @@ function missingColumnName(errorMessage: string, row: Record<string, unknown>) {
   return Object.keys(row).find((key) => lower.includes(key.toLowerCase())) ?? null;
 }
 
+/** Re-save an unchanged token at most this often (keeps last-used dates roughly current). */
+const TOKEN_REFRESH_MS = 24 * 60 * 60 * 1000;
+
 async function upsertFcmToken(
   supabase: unknown,
   row: Record<string, unknown>,
@@ -182,6 +185,26 @@ export async function POST(req: Request) {
     }
 
     const now = new Date().toISOString();
+
+    // The app registers on every open. Skip the write when this exact token is already
+    // saved, active and fresh for this user and app: it was the busiest database write.
+    const { data: existing } = await supabase
+      .from("fcm_tokens")
+      .select("user_id,role,app_type,is_active,enabled,updated_at,app_version")
+      .eq("token", fcmToken)
+      .maybeSingle();
+    if (
+      existing &&
+      existing.user_id === user.id &&
+      existing.role === role &&
+      existing.app_type === appType &&
+      existing.is_active && existing.enabled &&
+      (existing.app_version ?? null) === (appVersion || null) &&
+      existing.updated_at &&
+      Date.now() - new Date(existing.updated_at).getTime() < TOKEN_REFRESH_MS
+    ) {
+      return NextResponse.json({ ok: true, unchanged: true });
+    }
 
     const tokenRow: Record<string, unknown> = {
       user_id: user.id,

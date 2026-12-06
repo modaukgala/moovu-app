@@ -16,7 +16,8 @@ export const LIVE_LOCATION_CONFIG = {
   driverHiddenPollMs: 15000,
   driverActiveHeartbeatMs: 30000,
   driverMovingHeartbeatMs: 30000,
-  idleHeartbeatMs: 30000,
+  // Parked drivers: every 45s (dispatch treats GPS as fresh for 90s, so one miss is tolerated). Cuts idle database writes.
+  idleHeartbeatMs: 45000,
   adminFlagsRefreshMs: 60000,
   adminTripEventsRefreshMs: 30000,
   adminDispatchBoardRefreshMs: 15000,
