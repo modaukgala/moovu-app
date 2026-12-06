@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { commissionDueAmount, type CommissionAuthority } from "@/lib/finance/commissionPresentation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MoovuLoadingScreen from "@/components/ui/MoovuLoadingScreen";
 import { useReliableRead, useReadLoop } from "@/hooks/useReliableRead";
@@ -298,6 +299,7 @@ export default function DriverHomePage() {
 
     const earnings = (json.earnings ?? {}) as {
       wallet?: { balance_due?: number | string | null } | null;
+      finance_authority?: CommissionAuthority | null;
       recent_completed_trips?: DriverEarningsTrip[] | null;
     };
     const trips = earnings.recent_completed_trips ?? [];
@@ -333,7 +335,8 @@ export default function DriverHomePage() {
       todayEarnings,
       todayTrips,
       weekEarnings,
-      amountOwed: num(earnings.wallet?.balance_due),
+      // Same figure as the Money page: what is owed now, not the old running balance.
+      amountOwed: commissionDueAmount(earnings.finance_authority ?? null, num(earnings.wallet?.balance_due)),
       completedTrips: trips.length,
     });
   }
