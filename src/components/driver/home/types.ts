@@ -81,6 +81,7 @@ export type Driver = {
   last_seen: string | null;
   vehicle_make?: string | null;
   vehicle_model?: string | null;
+  vehicle_color?: string | null;
   vehicle_registration?: string | null;
 };
 

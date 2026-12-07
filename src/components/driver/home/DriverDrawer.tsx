@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { supabaseClient } from "@/lib/supabase/client";
+import CarIcon from "@/components/vehicles/CarIcon";
+import { carLook } from "@/lib/vehicles/carLook";
 import { BadgeDollarSign, CarFront, FileCheck2, Headphones, History, LogOut, Settings, ShieldCheck, WalletCards, X } from "lucide-react";
 import DriverOnboardingEntry from "@/components/driver/DriverOnboardingEntry";
 import type { Driver } from "./types";
@@ -8,6 +11,21 @@ import type { Driver } from "./types";
 export default function DriverDrawer({ open, driver, levelLabel, completedTrips, onClose, onNavigate, onLogout }: { open: boolean; driver: Driver | null; levelLabel: string; completedTrips: number; onClose: () => void; onNavigate: (path: string) => void; onLogout: () => void }) {
   const drawerRef = useRef<HTMLElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
+  const [pictures, setPictures] = useState<{ photoUrl: string | null; carUrl: string | null } | null>(null);
+
+  // Photo and car picture: fetched once, the first time the menu opens.
+  useEffect(() => {
+    if (!open || pictures) return;
+    let cancelled = false;
+    void (async () => {
+      const token = (await supabaseClient.auth.getSession()).data.session?.access_token;
+      if (!token) return;
+      const json = await fetch("/api/driver/selfie?profile=1", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => r.json()).catch(() => null);
+      if (!cancelled && json?.ok) setPictures({ photoUrl: json.photoUrl ?? null, carUrl: json.carUrl ?? null });
+    })();
+    return () => { cancelled = true; };
+  }, [open, pictures]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,6 +60,8 @@ export default function DriverDrawer({ open, driver, levelLabel, completedTrips,
   if (!open || !driver) return null;
   const navigate = (path: string) => { onClose(); onNavigate(path); };
   const name = [driver.first_name, driver.last_name].filter(Boolean).join(" ") || "MOOVU Driver";
+  const carName = [driver.vehicle_color, driver.vehicle_make, driver.vehicle_model].filter(Boolean).join(" ");
+  const look = carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color });
   const verified = ["approved", "verified", "active"].includes(String(driver.verification_status ?? driver.status ?? "").toLowerCase());
   return (
     <div className="driver-drawer-backdrop" onClick={onClose}>
@@ -60,7 +80,22 @@ export default function DriverDrawer({ open, driver, levelLabel, completedTrips,
           touchStartXRef.current = null;
         }}
       >
-        <div className="driver-drawer-header"><div className="driver-drawer-avatar">{(driver.first_name?.[0] ?? "M").toUpperCase()}{(driver.last_name?.[0] ?? "D").toUpperCase()}</div><button type="button" onClick={onClose} aria-label="Close driver menu"><X aria-hidden="true" /></button></div>
+        <div className="driver-drawer-header">
+          <div className="flex items-center gap-3">
+            <div className="driver-drawer-avatar overflow-hidden">
+              {pictures?.photoUrl
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={pictures.photoUrl} alt="Your profile photo" className="h-full w-full object-cover" />
+                : <>{(driver.first_name?.[0] ?? "M").toUpperCase()}{(driver.last_name?.[0] ?? "D").toUpperCase()}</>}
+            </div>
+            <div className="driver-drawer-avatar overflow-hidden !bg-white ring-1 ring-[#dbe7f5]" title={carName}>
+              {pictures?.carUrl
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={pictures.carUrl} alt={carName || "Your car"} className="h-full w-full object-cover" />
+                : <CarIcon shape={look.shape} paint={look.paint} className="h-9 w-12" title={carName || "Your car"} />}
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close driver menu"><X aria-hidden="true" /></button></div>
         <div className="mt-4 flex items-center gap-2">
           <h2 className="!mt-0">{name}</h2>
           {verified && <ShieldCheck className="h-5 w-5 text-emerald-600" aria-label="Verified MOOVU Driver" />}

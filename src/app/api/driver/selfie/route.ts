@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { carPictureUrl } from "@/lib/vehicles/carPictures";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { latestSelfie } from "@/lib/drivers/selfie";
@@ -25,7 +26,19 @@ export async function GET(req: Request) {
   const who = await driverFor(req);
   if (!who) return NextResponse.json({ ok: false, error: "Please sign in again." }, { status: 401, headers: NO_STORE });
   const { row, state } = await latestSelfie(supabaseAdmin, who.driverId);
-  return NextResponse.json({ ok: true, state, reason: state === "rejected" ? row?.rejection_reason ?? null : null }, { headers: NO_STORE });
+  const reason = state === "rejected" ? row?.rejection_reason ?? null : null;
+  if (new URL(req.url).searchParams.get("profile") !== "1") {
+    return NextResponse.json({ ok: true, state, reason }, { headers: NO_STORE });
+  }
+  // Driver menu: their own photo (any review state, it is theirs) and their car picture.
+  const [photo, car] = await Promise.all([
+    row?.file_path
+      ? supabaseAdmin.storage.from("driver-docs").createSignedUrl(String(row.file_path), 3600).then((r) => r.data?.signedUrl ?? null, () => null)
+      : Promise.resolve(null),
+    supabaseAdmin.from("drivers").select("vehicle_make,vehicle_model,vehicle_color,vehicle_year").eq("id", who.driverId).maybeSingle()
+      .then(({ data }) => (data ? carPictureUrl(supabaseAdmin, { make: data.vehicle_make, model: data.vehicle_model, color: data.vehicle_color, year: data.vehicle_year }) : null), () => null),
+  ]);
+  return NextResponse.json({ ok: true, state, reason, photoUrl: photo, carUrl: car }, { headers: NO_STORE });
 }
 
 /** Driver uploads a face selfie. It waits for admin approval before riders see it. */
