@@ -83,6 +83,7 @@ export type Driver = {
   vehicle_model?: string | null;
   vehicle_color?: string | null;
   vehicle_registration?: string | null;
+  vehicle_year?: string | number | null;
 };
 
 export type GpsNotice = {

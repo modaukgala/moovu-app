@@ -80,28 +80,41 @@ export default function DriverDrawer({ open, driver, levelLabel, completedTrips,
           touchStartXRef.current = null;
         }}
       >
-        <div className="driver-drawer-header">
-          <div className="flex items-center gap-3">
-            <div className="driver-drawer-avatar overflow-hidden">
+        <div className="driver-drawer-top">
+          <button type="button" onClick={onClose} aria-label="Close driver menu"><X aria-hidden="true" /></button>
+        </div>
+        <section className="driver-drawer-card">
+          <div className="driver-drawer-who">
+            <div className="driver-drawer-photo">
               {pictures?.photoUrl
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={pictures.photoUrl} alt="Your profile photo" className="h-full w-full object-cover" />
-                : <>{(driver.first_name?.[0] ?? "M").toUpperCase()}{(driver.last_name?.[0] ?? "D").toUpperCase()}</>}
+                ? <img src={pictures.photoUrl} alt="Your profile photo" />
+                : <span>{(driver.first_name?.[0] ?? "M").toUpperCase()}{(driver.last_name?.[0] ?? "D").toUpperCase()}</span>}
             </div>
-            <div className="driver-drawer-avatar overflow-hidden !bg-white ring-1 ring-[#dbe7f5]" title={carName}>
-              {pictures?.carUrl
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={pictures.carUrl} alt={carName || "Your car"} className="h-full w-full object-cover" />
-                : <CarIcon shape={look.shape} paint={look.paint} className="h-9 w-12" title={carName || "Your car"} />}
+            <div className="min-w-0">
+              <h2>
+                <span className="truncate">{name}</span>
+                {verified && <ShieldCheck className="h-[18px] w-[18px] flex-none text-[#1f74c9]" aria-label="Verified MOOVU Driver" />}
+              </h2>
+              <p>{levelLabel} driver · {completedTrips.toLocaleString()} trips</p>
+              {driver.phone && <p>{driver.phone}</p>}
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close driver menu"><X aria-hidden="true" /></button></div>
-        <div className="mt-4 flex items-center gap-2">
-          <h2 className="!mt-0">{name}</h2>
-          {verified && <ShieldCheck className="h-5 w-5 text-emerald-600" aria-label="Verified MOOVU Driver" />}
-        </div>
-        <p>{levelLabel} driver · {completedTrips.toLocaleString()} completed trips</p>
-        {driver.phone && <p>{driver.phone}</p>}
+          {carName && (
+            <div className="driver-drawer-car">
+              <div className="driver-drawer-car-pic">
+                {pictures?.carUrl
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={pictures.carUrl} alt={carName} />
+                  : <CarIcon shape={look.shape} paint={look.paint} className="h-9 w-14" title={carName} />}
+              </div>
+              <div className="min-w-0">
+                <strong>{carName}</strong>
+                <p>{[driver.vehicle_year, driver.vehicle_registration].filter(Boolean).join(" · ")}</p>
+              </div>
+            </div>
+          )}
+        </section>
         <DriverOnboardingEntry onNavigate={navigate} />
         <div className="driver-drawer-links">
           <button type="button" onClick={() => navigate("/driver/earnings")}><WalletCards aria-hidden="true" />Money</button>
