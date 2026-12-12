@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { MoovuInlineLoader } from "@/components/ui/MoovuLoadingScreen";
 import Link from "next/link";
-import { CarFront, CircleUserRound, FileCheck2, Headphones, LogOut, ShieldCheck, WalletCards } from "lucide-react";
+import { CarFront, FileCheck2, Headphones, LogOut, ShieldCheck, WalletCards } from "lucide-react";
 import DriverBottomNav from "@/components/app-shell/DriverBottomNav";
 import DriverSectionTabs from "@/components/app-shell/DriverSectionTabs";
 import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
 import { ProfileSectionCard, QuickActionGrid } from "@/components/ui/MoovuPrimitives";
 import { supabaseClient } from "@/lib/supabase/client";
+import CarFacePicture from "@/components/driver/CarFacePicture";
 
 type DriverProfile = {
   id: string;
@@ -24,6 +25,7 @@ type DriverProfile = {
   vehicle_make?: string | null;
   vehicle_model?: string | null;
   vehicle_registration?: string | null;
+  vehicle_color?: string | null;
 };
 
 type CompletedTrip = {
@@ -145,20 +147,26 @@ export default function DriverAccountPage() {
       {message && <CenteredMessageBox message={message} onClose={() => setMessage(null)} />}
 
       <div className="driver-mobile-container space-y-5">
-        <header className="driver-account-heading dp-account-head">
-          <div className="dp-avatar" aria-hidden="true">
-            {(`${driver?.first_name?.[0] ?? ""}${driver?.last_name?.[0] ?? ""}`.toUpperCase()) || <CircleUserRound />}
-          </div>
-          <div className="min-w-0">
+        <header className="driver-account-heading dp-account-head dp-account-hero">
+          <div className="min-w-0 flex-1">
             <h1>{`${driver?.first_name ?? ""} ${driver?.last_name ?? ""}`.trim() || "Your account"}</h1>
             <p>
-              {driver?.vehicle_registration || driver?.phone || "Driver account"}
-              {" · "}
+              {[driver?.vehicle_registration, [driver?.vehicle_color, driver?.vehicle_make, driver?.vehicle_model].filter(Boolean).join(" ")].filter(Boolean).join(" · ") || driver?.phone || "Driver account"}
+            </p>
+            <p>
               <span className={driver?.status === "approved" || driver?.status === "active" ? "dp-ok" : "dp-wait"}>
                 {driver?.status === "approved" || driver?.status === "active" ? "Approved" : "In review"}
               </span>
             </p>
           </div>
+          {driver ? (
+            <CarFacePicture
+              make={driver.vehicle_make} model={driver.vehicle_model} color={driver.vehicle_color}
+              initials={`${driver.first_name?.[0] ?? ""}${driver.last_name?.[0] ?? ""}`.toUpperCase() || "M"}
+              verified={driver.verification_status === "approved" || driver.verification_status === "verified"}
+              className="is-small"
+            />
+          ) : null}
         </header>
 
         <DriverSectionTabs section="account" />

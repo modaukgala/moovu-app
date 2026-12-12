@@ -1,31 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { supabaseClient } from "@/lib/supabase/client";
-import CarIcon from "@/components/vehicles/CarIcon";
-import { carLook } from "@/lib/vehicles/carLook";
-import { BadgeDollarSign, CarFront, FileCheck2, Headphones, History, LogOut, Settings, ShieldCheck, WalletCards, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import CarFacePicture from "@/components/driver/CarFacePicture";
+import { BadgeDollarSign, CarFront, FileCheck2, Headphones, History, LogOut, Settings, WalletCards, X } from "lucide-react";
 import DriverOnboardingEntry from "@/components/driver/DriverOnboardingEntry";
 import type { Driver } from "./types";
 
 export default function DriverDrawer({ open, driver, levelLabel, completedTrips, onClose, onNavigate, onLogout }: { open: boolean; driver: Driver | null; levelLabel: string; completedTrips: number; onClose: () => void; onNavigate: (path: string) => void; onLogout: () => void }) {
   const drawerRef = useRef<HTMLElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
-  const [pictures, setPictures] = useState<{ photoUrl: string | null; carUrl: string | null } | null>(null);
-
-  // Photo and car picture: fetched once, the first time the menu opens.
-  useEffect(() => {
-    if (!open || pictures) return;
-    let cancelled = false;
-    void (async () => {
-      const token = (await supabaseClient.auth.getSession()).data.session?.access_token;
-      if (!token) return;
-      const json = await fetch("/api/driver/selfie?profile=1", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } })
-        .then((r) => r.json()).catch(() => null);
-      if (!cancelled && json?.ok) setPictures({ photoUrl: json.photoUrl ?? null, carUrl: json.carUrl ?? null });
-    })();
-    return () => { cancelled = true; };
-  }, [open, pictures]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,7 +44,6 @@ export default function DriverDrawer({ open, driver, levelLabel, completedTrips,
   const navigate = (path: string) => { onClose(); onNavigate(path); };
   const name = [driver.first_name, driver.last_name].filter(Boolean).join(" ") || "MOOVU Driver";
   const carName = [driver.vehicle_color, driver.vehicle_make, driver.vehicle_model].filter(Boolean).join(" ");
-  const look = carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color });
   const verified = ["approved", "verified", "active"].includes(String(driver.verification_status ?? driver.status ?? "").toLowerCase());
   return (
     <div className="driver-drawer-backdrop" onClick={onClose}>
@@ -84,34 +66,22 @@ export default function DriverDrawer({ open, driver, levelLabel, completedTrips,
           <button type="button" onClick={onClose} aria-label="Close driver menu"><X aria-hidden="true" /></button>
         </div>
         <section className="driver-drawer-card">
-          <div className="driver-drawer-who">
-            <div className="driver-drawer-photo">
-              {pictures?.photoUrl
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={pictures.photoUrl} alt="Your profile photo" />
-                : <span>{(driver.first_name?.[0] ?? "M").toUpperCase()}{(driver.last_name?.[0] ?? "D").toUpperCase()}</span>}
-            </div>
+          <div className="driver-drawer-hero">
             <div className="min-w-0">
-              <h2>
-                <span className="truncate">{name}</span>
-                {verified && <ShieldCheck className="h-[18px] w-[18px] flex-none text-[#1f74c9]" aria-label="Verified MOOVU Driver" />}
-              </h2>
+              <h2><span className="truncate">{name}</span></h2>
               <p>{levelLabel} driver · {completedTrips.toLocaleString()} trips</p>
               {driver.phone && <p>{driver.phone}</p>}
             </div>
+            <CarFacePicture
+              make={driver.vehicle_make} model={driver.vehicle_model} color={driver.vehicle_color}
+              initials={`${(driver.first_name?.[0] ?? "M").toUpperCase()}${(driver.last_name?.[0] ?? "D").toUpperCase()}`}
+              verified={verified} className="is-small"
+            />
           </div>
           {carName && (
-            <div className="driver-drawer-car">
-              <div className="driver-drawer-car-pic">
-                {pictures?.carUrl
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={pictures.carUrl} alt={carName} />
-                  : <CarIcon shape={look.shape} paint={look.paint} className="h-9 w-14" title={carName} />}
-              </div>
-              <div className="min-w-0">
-                <strong>{carName}</strong>
-                <p>{[driver.vehicle_year, driver.vehicle_registration].filter(Boolean).join(" · ")}</p>
-              </div>
+            <div className="driver-drawer-carline">
+              <b>{[driver.vehicle_registration, carName].filter(Boolean).join(" · ")}</b>
+              {driver.vehicle_year ? <span>{driver.vehicle_year}</span> : null}
             </div>
           )}
         </section>
