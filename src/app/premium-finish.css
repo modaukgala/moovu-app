@@ -209,7 +209,7 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 .rate-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px}.rate-skip,.rate-send{height:50px;border-radius:16px;font-weight:600;border:0}.rate-skip{background:#f1f5f9;color:#334155}
 .rate-send{background:var(--moovu-cta-gradient,#1f74c9);color:#fff}.rate-send:disabled{opacity:.5}
 /* Customer trip: one compact driver + car row, map keeps the top half. */
-.ctl-page .ctl-sheet{max-height:52svh;gap:10px;padding-top:8px}
+.ctl-page .ctl-sheet{max-height:40svh;gap:10px;padding-top:8px}
 .ctl-page .ctl-eta b{font-size:24px}
 .ctl-match{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e8eef5;border-radius:18px}
 .ctl-match-car{display:grid;gap:4px;justify-items:start;min-width:0}
@@ -251,3 +251,33 @@ button.bg-slate-950, a.bg-slate-950, button.bg-black, a.bg-black {
 .bfs-note{font-size:13px;color:#64748b;text-align:center;margin-top:-6px}
 .bfs-trip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f4f8fd;border-radius:14px;padding:8px 12px;font-size:13px;color:#334155}
 .bfs-trip a{font-weight:600;color:#1f74c9;white-space:nowrap}
+
+/* Trip screen: driver hero (ETA left, car with driver face right) */
+.ctl-hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ctl-hero-text{display:grid;gap:2px;min-width:0}
+.ctl-hero-text span{font-size:15px;color:#334155;font-weight:500}
+.ctl-hero-text b{font-size:30px;line-height:1.05;font-weight:750;letter-spacing:-.03em;color:#0f172a}
+.ctl-hero-pic{position:relative;width:150px;height:84px;flex:none}
+.ctl-hero-car{position:absolute;left:0;top:0;width:124px;height:72px;object-fit:contain}
+.ctl-hero-car.is-drawn{top:12px;height:52px}
+.ctl-hero-face{position:absolute;right:0;bottom:0;width:58px;height:58px;border-radius:50%;overflow:hidden;background:#e8f1fb;color:#1f74c9;display:grid;place-items:center;font-weight:700;box-shadow:0 0 0 3px #fff}
+.ctl-hero-face img{width:100%;height:100%;object-fit:cover;display:block}
+.ctl-hero-badge{position:absolute;right:-4px;top:12px;width:24px;height:24px}
+.ctl-hero-meta{display:grid;gap:2px;margin-top:6px}
+.ctl-hero-meta b{font-size:16px;font-weight:650;color:#0f172a;letter-spacing:.01em}
+.ctl-hero-meta span{font-size:14px;color:#64748b}
+
+/* Trip screen: route card with Add stop in the line */
+.ctl-routecard{display:grid;padding:6px 14px;border:1px solid #e8eef5;border-radius:18px;background:#fff}
+.ctl-routecard-row{position:relative;display:grid;grid-template-columns:18px 1fr auto;align-items:center;column-gap:12px;min-height:52px;padding:6px 0;text-align:left;width:100%}
+.ctl-routecard-row+.ctl-routecard-row{border-top:1px solid #f1f5f9}
+.ctl-routecard-row::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:#cfe0f3}
+.ctl-routecard-row:first-child::before{top:50%}
+.ctl-routecard-row:last-child::before{bottom:50%}
+.ctl-routecard-row i{position:relative;z-index:1;justify-self:center;width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #1f74c9}
+.ctl-routecard-row i.is-stop{width:10px;height:10px;border-width:2px}
+.ctl-routecard-row i.is-drop{border-color:#0f172a;background:#0f172a;box-shadow:inset 0 0 0 3px #fff}
+.ctl-routecard-row b{display:block;font-size:15px;font-weight:550;color:#0f172a;line-height:1.3}
+.ctl-routecard-row span{font-size:12px;color:#94a3b8}
+.ctl-routecard-row.is-add b{color:#1f74c9;font-weight:600}
+.ctl-routecard-plus{font-size:24px!important;line-height:1;color:#1f74c9!important;padding:0 2px}

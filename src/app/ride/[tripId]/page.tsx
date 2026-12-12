@@ -2203,13 +2203,6 @@ export default function RideTrackingPage() {
               </>
             ) : null}
 
-            {canShowDriverDetails && ["assigned", "arrived", "ongoing"].includes(trip.status) ? (
-              <div className="ctl-eta">
-                <b>{trip.status === "arrived" ? "Your driver is here" : driverEtaLabel}</b>
-                <span>{trip.status === "assigned" ? `away${driverDistanceKm != null && driverDistanceKm >= 0.1 ? ` · ${driverDistanceKm.toFixed(1)} km` : ""}` : trip.status === "ongoing" ? "to drop-off" : "Meet them at the pickup"}</span>
-              </div>
-            ) : null}
-
             {!searchingForDriver && !canShowDriverDetails ? (
               <div>
                 <h1 className="ctl-title">{stageDetail.title}</h1>
@@ -2219,29 +2212,42 @@ export default function RideTrackingPage() {
 
             {canShowDriverDetails && driver ? (() => {
               const look = carLook({ make: driver.vehicle_make, model: driver.vehicle_model, color: driver.vehicle_color });
+              const active = ["assigned", "arrived", "ongoing"].includes(trip.status);
+              const heroLabel = trip.status === "arrived" ? "Your driver is" : trip.status === "ongoing" ? "Drop-off in" : trip.status === "assigned" ? "Pickup in" : "Your driver";
+              const heroValue = trip.status === "arrived" ? "Here" : active ? driverEtaLabel : driverName.split(" ")[0];
               return (
-                <div className="ctl-match">
-                  <div className="ctl-match-car">
-                    {driver.car_image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={driver.car_image_url} alt={`${look.colour} ${look.name}`.trim()} className="ctl-car-photo" />
-                    ) : (
-                      <CarIcon shape={look.shape} paint={look.paint} className="ctl-car-icon" title={`${look.colour} ${look.name}`.trim()} />
-                    )}
-                    <div className="ctl-match-carname">{[look.colour, look.name || carText].filter(Boolean).join(" ")}</div>
-                    {driver.vehicle_registration ? <div className="ctl-plate">{driver.vehicle_registration}</div> : null}
-                  </div>
-                  <div className="ctl-match-driver">
-                    <div className="ctl-driver-name">{driverName.split(" ")[0]}</div>
-                    {driver.average_rating ? <div className="ctl-rating">★ {Number(driver.average_rating).toFixed(1)}</div> : <div className="ctl-rating is-new">New driver</div>}
-                    <div className="ctl-avatar">
-                      {driver.photo_url ? (
+                <>
+                  <div className="ctl-hero">
+                    <div className="ctl-hero-text">
+                      <span>{heroLabel}</span>
+                      <b>{heroValue}</b>
+                    </div>
+                    <div className="ctl-hero-pic">
+                      {driver.car_image_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={driver.photo_url} alt={`Photo of ${driverName}`} className="ctl-avatar-img" />
-                      ) : driverInitials(driver)}
+                        <img src={driver.car_image_url} alt={`${look.colour} ${look.name}`.trim()} className="ctl-hero-car" />
+                      ) : (
+                        <CarIcon shape={look.shape} paint={look.paint} className="ctl-hero-car is-drawn" title={`${look.colour} ${look.name}`.trim()} />
+                      )}
+                      <div className="ctl-hero-face">
+                        {driver.photo_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={driver.photo_url} alt={`Photo of ${driverName}`} />
+                        ) : <span>{driverInitials(driver)}</span>}
+                      </div>
+                      {driver.photo_url ? (
+                        <svg className="ctl-hero-badge" viewBox="0 0 24 24" aria-label="Verified MOOVU driver" role="img">
+                          <path d="M12 1.8l2.3 1.7 2.8-.3 1.1 2.6 2.6 1.1-.3 2.8 1.7 2.3-1.7 2.3.3 2.8-2.6 1.1-1.1 2.6-2.8-.3L12 22.2l-2.3-1.7-2.8.3-1.1-2.6-2.6-1.1.3-2.8L1.8 12l1.7-2.3-.3-2.8 2.6-1.1 1.1-2.6 2.8.3z" fill="#1f74c9" />
+                          <path d="M7.8 12.2l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      ) : null}
                     </div>
                   </div>
-                </div>
+                  <div className="ctl-hero-meta">
+                    <b>{[driver.vehicle_registration, look.colour, look.name || carText].filter(Boolean).join(" · ")}</b>
+                    <span>{driverName.split(" ")[0]}{driver.average_rating ? ` · ★ ${Number(driver.average_rating).toFixed(1)}` : " · New driver"}{active && trip.status === "assigned" && driverDistanceKm != null && driverDistanceKm >= 0.1 ? ` · ${driverDistanceKm.toFixed(1)} km away` : ""}</span>
+                  </div>
+                </>
               );
             })() : null}
 
@@ -2266,10 +2272,29 @@ export default function RideTrackingPage() {
               </div>
             ) : null}
 
-            {searchingForDriver || trip.status === "ongoing" ? (
-              <div className="ctl-route">
-                {searchingForDriver ? <div><i /><b>{trip.pickup_address}</b><span>Pickup</span></div> : null}
-                <div><i className="is-drop" /><b>{trip.dropoff_address}</b><span>Drop-off</span></div>
+            {!["completed", "cancelled"].includes(String(trip.status)) ? (
+              <div className="ctl-routecard" aria-label="Route">
+                <div className="ctl-routecard-row">
+                  <i className="is-pickup" aria-hidden="true" />
+                  <div><b>{trip.pickup_address}</b><span>Pickup</span></div>
+                </div>
+                {tripStops.map((stop, index) => (
+                  <div key={`${stop.address}-${index}`} className="ctl-routecard-row">
+                    <i className="is-stop" aria-hidden="true" />
+                    <div><b>{stop.address}</b><span>Stop {index + 1}</span></div>
+                  </div>
+                ))}
+                {canAddStop ? (
+                  <button type="button" className="ctl-routecard-row is-add" onClick={() => setAddStopOpen(true)}>
+                    <i className="is-stop" aria-hidden="true" />
+                    <div><b>Add stop</b></div>
+                    <span className="ctl-routecard-plus" aria-hidden="true">+</span>
+                  </button>
+                ) : null}
+                <div className="ctl-routecard-row">
+                  <i className="is-drop" aria-hidden="true" />
+                  <div><b>{trip.dropoff_address}</b><span>Drop-off</span></div>
+                </div>
               </div>
             ) : null}
 
