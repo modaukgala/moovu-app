@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendPushSafe } from "@/lib/push-server";
 import { STALE_OFFLINE_HOURS, staleReminderDue } from "@/lib/dispatch/staleDriverPolicy";
 
-/** Every 15 min: remind online drivers whose location stopped updating (at 30 min, then 2 h). */
+/** Every 15 min: remind online drivers with no location for 2 h; set them offline (with a message) at 5 h. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const offlineSwitched = await setLongSilentDriversOffline(now);
   const { data: drivers, error } = await supabaseAdmin.from("drivers")
     .select("id,last_seen").eq("online", true).eq("busy", false)
-    .lt("last_seen", new Date(now - 30 * 60_000).toISOString())
+    .lt("last_seen", new Date(now - 120 * 60_000).toISOString())
     .gte("last_seen", new Date(now - 140 * 60_000).toISOString());
   if (error) return NextResponse.json({ ok: false, error: "Driver lookup failed." }, { status: 500 });
 
@@ -24,21 +24,16 @@ export async function GET(req: Request) {
   const { data: accounts } = await supabaseAdmin.from("driver_accounts").select("driver_id,user_id")
     .in("driver_id", due.map((d) => d.id));
   const userByDriver = new Map((accounts ?? []).map((a) => [a.driver_id as string, a.user_id as string]));
-  const first = due.filter((d) => d.at === 30).map((d) => userByDriver.get(d.id)).filter(Boolean) as string[];
-  const last = due.filter((d) => d.at === 120).map((d) => userByDriver.get(d.id)).filter(Boolean) as string[];
+  const remind = due.map((d) => userByDriver.get(d.id)).filter(Boolean) as string[];
 
-  await Promise.allSettled([
-    first.length && sendPushSafe({ userIds: first, role: "driver",
+  if (remind.length) {
+    await sendPushSafe({ userIds: remind, role: "driver",
       title: "Still online for trips?",
-      body: "We haven't had your location for 30 minutes. Open MOOVU so you keep receiving ride offers.",
-      url: "/driver" }),
-    last.length && sendPushSafe({ userIds: last, role: "driver",
-      title: "You may be missing trips",
-      body: "Your location hasn't updated in 2 hours. Open MOOVU to keep getting ride offers, or go offline.",
-      url: "/driver" }),
-  ]);
-  console.info("[stale-drivers] reminders sent", { first: first.length, last: last.length });
-  return NextResponse.json({ ok: true, reminded: first.length + last.length, setOffline: offlineSwitched });
+      body: "We haven't had your location for 2 hours. Open MOOVU to keep getting ride offers. If we don't hear from you by 5 hours, we'll set you offline.",
+      url: "/driver" }).catch(() => null);
+  }
+  console.info("[stale-drivers] reminders sent", { reminded: remind.length });
+  return NextResponse.json({ ok: true, reminded: remind.length, setOffline: offlineSwitched });
 }
 
 /**
@@ -56,7 +51,7 @@ async function setLongSilentDriversOffline(now: number) {
   if (userIds.length) {
     await sendPushSafe({ userIds, role: "driver",
       title: "You're offline on MOOVU",
-      body: "We hadn't heard from your app for a day, so we set you offline. Open MOOVU and go online when you're ready for trips.",
+      body: "Your location hasn't been active for the past 5 hours, so we set you offline. Open MOOVU and go online when you're ready for trips.",
       url: "/driver" }).catch(() => null);
   }
   console.info("[stale-drivers] set offline after a day silent", { count: data.length });

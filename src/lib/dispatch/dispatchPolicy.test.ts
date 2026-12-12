@@ -21,7 +21,7 @@ test("dispatch expiry is measured from the original request time", () => {
 });
 
 test("an online driver remains offer-eligible while the native app is backgrounded", () => {
-  assert.ok(DISPATCH_CONFIG.backgroundOfferEligibilitySeconds >= 8 * 60 * 60);
+  assert.equal(DISPATCH_CONFIG.backgroundOfferEligibilitySeconds, 5 * 60 * 60);
   assert.ok(DISPATCH_CONFIG.backgroundOfferEligibilitySeconds > DISPATCH_CONFIG.gpsFreshnessSeconds);
 });
 

@@ -1,5 +1,5 @@
 /** Minutes of no location after which an online driver is reminded. */
-export const STALE_REMINDER_MINUTES = [30, 120] as const;
+export const STALE_REMINDER_MINUTES = [120] as const;
 /** The job runs every 15 minutes, so each reminder point is a 15-minute slot. */
 export const STALE_JOB_EVERY_MINUTES = 15;
 
@@ -15,4 +15,4 @@ export function staleReminderDue(lastSeen: string | null, nowMs: number) {
 }
 
 /** After this long with no check-in, an online driver is set offline (with a message). Matches offer eligibility. */
-export const STALE_OFFLINE_HOURS = 24;
+export const STALE_OFFLINE_HOURS = 5;
