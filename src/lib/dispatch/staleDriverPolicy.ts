@@ -13,3 +13,6 @@ export function staleReminderDue(lastSeen: string | null, nowMs: number) {
   }
   return null;
 }
+
+/** After this long with no check-in, an online driver is set offline (with a message). Matches offer eligibility. */
+export const STALE_OFFLINE_HOURS = 24;

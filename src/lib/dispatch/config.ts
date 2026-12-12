@@ -4,7 +4,9 @@ export const DISPATCH_CONFIG = {
   acceptWindowSeconds: 40,
   cycleCooldownSeconds: 0,
   gpsFreshnessSeconds: 90,
-  backgroundOfferEligibilitySeconds: 8 * 60 * 60,
+  // Online drivers whose app has been asleep up to a day still get offers by push.
+  // Was 8 h: iPhones left online overnight dropped out. Missed offers still set a driver offline.
+  backgroundOfferEligibilitySeconds: 24 * 60 * 60,
   initialRadiusKm: 8,
   expandedRadiusKm: 20,
   maxSearchSeconds: 30 * 60,
