@@ -1,4 +1,4 @@
-/** Built-in car pictures (public/car-catalog), from the MOOVU Vehicle Icon Catalogue, 3 Dec 2026, plus the Eight Vehicle Redesign, 5 Dec 2026. */
+/** Built-in car pictures (public/car-catalog), from the MOOVU Vehicle Icon Catalogue, 3 Dec 2026, plus the Eight Vehicle Redesign, 5 Dec 2026, plus three hatchbacks, 12 Dec 2026. */
 export const BUILT_IN_CAR_PICTURES: readonly string[] = [
   "chevrolet-aveo-silver--2014.jpg",
   "datsun-go-red--2017.jpg",
@@ -11,10 +11,12 @@ export const BUILT_IN_CAR_PICTURES: readonly string[] = [
   "hyundai-grand-i10-any--2016.jpg",
   "kia-pegas-red--2023.jpg",
   "kia-pegas-silver--2023.jpg",
+  "kia-picanto-red--2010.jpg",
   "mahindra-kuv100-orange--2019.jpg",
   "mazda-323-white--2002.jpg",
   "mazda-mazda2-black--2009.jpg",
   "nissan-magnite-red--2024.jpg",
+  "opel-corsa-black--2009.jpg",
   "renault-triber-silver--2022.jpg",
   "suzuki-ciaz-white--2025.jpg",
   "suzuki-dzire-white--2021.jpg",
@@ -49,6 +51,7 @@ export const BUILT_IN_CAR_PICTURES: readonly string[] = [
   "volkswagen-polo-sedan-white--2025.jpg",
   "volkswagen-polo-silver--2009.jpg",
   "volkswagen-polo-vivo-any--2013.jpg",
+  "volkswagen-polo-vivo-blue--2010.jpg",
   "volkswagen-polo-vivo-gold--2012.jpg",
   "volkswagen-polo-vivo-white--2013.jpg",
   "volkswagen-polo-vivo-white--2018.jpg",
