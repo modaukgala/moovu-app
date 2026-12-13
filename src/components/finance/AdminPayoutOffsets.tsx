@@ -5,13 +5,14 @@ import { supabaseClient } from "@/lib/supabase/client";
 import { rand } from "@/lib/finance/payoutsV2";
 
 type Trip = { tripId: string; completedAt: string; route: string; customerPaidCents: number; bookingFeeCents: number; commissionCents: number; driverShareCents: number; toCommissionCents: number; payoutDueCents: number };
-type Driver = { driverId: string; name: string; phone: string | null; exempt: boolean; commissionOwedCents: number; cardEarningsCents: number; stillOwesCents: number; payoutDueCents: number; trips: Trip[] };
+type Driver = { driverId: string; name: string; phone: string | null; exempt: boolean; cashTrips: number; commissionOwedCents: number; paidSinceCents: number; cardEarningsCents: number; usedCents: number; stillOwesCents: number; payoutDueCents: number; trips: Trip[] };
 
 const when = (v: string) => new Date(v).toLocaleString("en-ZA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Card-trip earnings that went to commission owed instead of a payout. */
 export default function AdminPayoutOffsets() {
   const [drivers, setDrivers] = useState<Driver[] | null>(null);
+  const [from, setFrom] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export default function AdminPayoutOffsets() {
       const token = (await supabaseClient.auth.getSession()).data.session?.access_token ?? "";
       const json = await fetch("/api/admin/payout-offsets", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).catch(() => null);
       if (!live) return;
-      if (json?.ok) setDrivers(json.drivers); else setError(json?.error ?? "Could not load card earnings.");
+      if (json?.ok) { setDrivers(json.drivers); setFrom(json.from ?? null); } else setError(json?.error ?? "Could not load card earnings.");
     })();
     return () => { live = false; };
   }, []);
@@ -29,7 +30,7 @@ export default function AdminPayoutOffsets() {
     <section className="moovu-card space-y-4 p-5">
       <div>
         <h2 className="text-xl font-black text-slate-950">Card trips and commission</h2>
-        <p className="text-sm text-slate-500">When a driver owes MOOVU commission, their card-trip earnings pay that off first. Only what is left over is paid out.</p>
+        <p className="text-sm text-slate-500">When a driver owes MOOVU commission, their card-trip earnings pay that off first. Only what is left over is paid out. Counts records from the new payout policy only{from ? ` (since ${new Date(from).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })})` : ""}; older commission is not included.</p>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!drivers && !error && <p className="text-sm text-slate-500">Loading…</p>}
@@ -48,8 +49,8 @@ export default function AdminPayoutOffsets() {
           </summary>
 
           <div className="mt-3 grid gap-1 rounded-xl bg-slate-50 p-3 text-sm">
-            <div className="flex justify-between"><span>Commission owed to MOOVU</span><b>{rand(d.commissionOwedCents)}</b></div>
-            <div className="flex justify-between"><span>Card-trip earnings used to pay it</span><b>− {rand(Math.min(d.cardEarningsCents, d.commissionOwedCents))}</b></div>
+            <div className="flex justify-between"><span>Commission + booking fees owed ({d.cashTrips} cash trip{d.cashTrips === 1 ? "" : "s"}{d.paidSinceCents ? `, after ${rand(d.paidSinceCents)} paid` : ""})</span><b>{rand(d.commissionOwedCents)}</b></div>
+            <div className="flex justify-between"><span>Card-trip earnings used to pay it</span><b>− {rand(d.usedCents)}</b></div>
             <div className="flex justify-between border-t border-slate-200 pt-1"><span>Still owes MOOVU</span><b>{rand(d.stillOwesCents)}</b></div>
             <div className="flex justify-between"><span>Payout due</span><b>{rand(d.payoutDueCents)}</b></div>
           </div>
