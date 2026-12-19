@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   audienceRoles, broadcastEventKey, broadcastHourWarning, chunk, isBroadcastAudience, landingUrl, validateBroadcast,
-  BROADCAST_BODY_MAX, BROADCAST_TITLE_MAX,
+  BROADCAST_BODY_MAX, BROADCAST_TITLE_MAX, BROADCAST_TEMPLATES, templatesFor,
 // @ts-expect-error Node strip-types tests require an explicit extension.
 } from "./broadcastRules.ts";
 
@@ -47,4 +47,15 @@ test("chunking keeps everyone once", () => {
 
 test("event key names the broadcast and role", () => {
   assert.equal(broadcastEventKey("abc", "driver"), "broadcast:driver:abc");
+});
+
+test("every ready-made message passes the length rules", () => {
+  const ids = new Set<string>();
+  for (const t of BROADCAST_TEMPLATES) {
+    assert.equal(validateBroadcast(t).ok, true, t.id);
+    assert.equal(ids.has(t.id), false, `duplicate ${t.id}`);
+    ids.add(t.id);
+  }
+  assert.ok(templatesFor(["customer"]).every((t: { role: string }) => t.role === "customer"));
+  assert.ok(templatesFor(["driver"]).length >= 3);
 });

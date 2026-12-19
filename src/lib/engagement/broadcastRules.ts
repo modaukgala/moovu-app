@@ -49,6 +49,41 @@ export function broadcastHourWarning(now = new Date()): string | null {
   return null;
 }
 
+export type BroadcastTemplate = { id: string; role: BroadcastRole; label: string; title: string; body: string };
+
+/**
+ * Ready-made messages the admin can pick with one tap (and still edit).
+ * Only promise what the app always does: no discounts unless a promo really exists.
+ */
+export const BROADCAST_TEMPLATES: BroadcastTemplate[] = [
+  { id: "c-drivers-online", role: "customer", label: "Drivers online now",
+    title: "🚗 MOOVU drivers are online near you", body: "Need to go somewhere? Open MOOVU and book now. Your driver comes to your door. Cash or card." },
+  { id: "c-festive-shopping", role: "customer", label: "Festive shopping",
+    title: "🎄 Festive shopping? Get a lift home", body: "Skip the taxi queue with your shopping bags. Book a MOOVU ride home in seconds. Cash accepted." },
+  { id: "c-safe-tonight", role: "customer", label: "Get home safe tonight",
+    title: "🌙 Get home safe tonight", body: "Going out? Book a MOOVU ride home with a local driver. Drivers are online this evening. Cash or card." },
+  { id: "c-new-year", role: "customer", label: "New Year's Eve",
+    title: "🎆 New Year's Eve: get home safe", body: "Celebrating tonight? Don't walk or wait. Book a MOOVU ride home. Drivers are online until late." },
+  { id: "c-errands", role: "customer", label: "Payday errands",
+    title: "🛒 Errands made easy", body: "Shops, bank, family visits: MOOVU takes you there and back. Book now and pay cash or card." },
+  { id: "c-miss-you", role: "customer", label: "We miss you",
+    title: "👋 We miss you!", body: "It's been a while. MOOVU drivers are ready to pick you up. Open the app and book your next ride." },
+  { id: "d-evening-busy", role: "driver", label: "Evenings are busy",
+    title: "🔥 Riders are requesting tonight", body: "Evenings are the busiest time. Go online from 17:00 to 22:00 so no ride request goes unanswered." },
+  { id: "d-go-online", role: "driver", label: "Go online now",
+    title: "📍 Customers are booking now", body: "Ride requests are coming in. Open the MOOVU driver app and go online to catch them." },
+  { id: "d-festive", role: "driver", label: "Festive season",
+    title: "💰 December is busy, stay online", body: "Lots of people need rides this festive season. Stay online longer today and grow your earnings." },
+  { id: "d-accept", role: "driver", label: "Accept, don't cancel",
+    title: "🙏 Accept and complete in the app", body: "Every trip you accept and complete in the app builds customer trust and brings more bookings for all drivers." },
+  { id: "d-new-year", role: "driver", label: "New Year's Eve",
+    title: "🎆 Tonight is the busiest night", body: "New Year's Eve: many people need a safe ride home. Plan to be online tonight and keep your phone charged." },
+];
+
+export function templatesFor(roles: BroadcastRole[]) {
+  return BROADCAST_TEMPLATES.filter((t) => roles.includes(t.role));
+}
+
 export function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));

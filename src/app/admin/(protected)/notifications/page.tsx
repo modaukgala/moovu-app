@@ -30,6 +30,7 @@ type NotificationStatus = {
 type NotificationLog = {
   id: string;
   user_id: string | null;
+  name?: string | null;
   role: string | null;
   title: string | null;
   body: string | null;
@@ -139,7 +140,7 @@ export default function AdminNotificationsPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="ad-head">
             <h1>Notifications</h1>
-            <p>Use this when someone says they aren&apos;t getting notifications. It shows whether this device can receive alerts, and lets you send a test notification to admins, drivers or customers to see if it arrives.</p>
+            <p>Send a notification to all customers, all drivers or one person at the top. Below that you can see who was sent what, and check why someone isn&apos;t getting notifications.</p>
           </div>
 
           <EnableNotificationsButton role="admin" variant="inline" />
@@ -148,39 +149,6 @@ export default function AdminNotificationsPage() {
 
       <NotificationBroadcast />
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="moovu-card-interactive p-5">
-          <div className="moovu-section-title">Current admin device</div>
-          <h2 className="mt-2 text-2xl font-black text-slate-950">Token status</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Active tokens: {status?.activeTokenCount ?? 0}
-          </p>
-
-          <div className="mt-4 space-y-3">
-            {(status?.tokens ?? []).length === 0 ? (
-              <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-                No saved admin tokens found for this account yet.
-              </div>
-            ) : (
-              status!.tokens!.map((token) => (
-                <div key={token.id} className="rounded-2xl border border-[var(--moovu-border)] bg-white p-4 text-sm">
-                  <div className="font-black text-slate-950">{token.token}</div>
-                  <div className="mt-1 text-xs text-slate-500">
-                    {token.platform ?? "unknown"} · {token.app_source ?? "no source"} · {token.is_active ? "active" : "inactive"}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <button type="button" onClick={() => void loadStatus()} className="moovu-btn moovu-btn-secondary mt-4">
-            Refresh token status
-          </button>
-        </div>
-
-      </section>
-
-      <NotificationPersonTest />
 
       <section className="space-y-4">
         <div className="grid gap-3 md:grid-cols-4">
@@ -194,9 +162,9 @@ export default function AdminNotificationsPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div className="moovu-section-title">Delivery history</div>
-              <h2 className="mt-2 text-2xl font-black text-slate-950">Notification logs</h2>
+              <h2 className="mt-2 text-2xl font-black text-slate-950">Who was sent what</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Review failed sends, missing-token cases, and recent delivery attempts without exposing private credentials.
+                Individual notifications (trip updates, reminders and messages to one person), newest first, with who received them. Broadcasts to everyone are listed in the box above.
               </p>
             </div>
 
@@ -245,6 +213,7 @@ export default function AdminNotificationsPage() {
                         <span className="text-xs font-black uppercase tracking-[0.14em] text-slate-400">
                           {row.role ?? "unknown role"}
                         </span>
+                        {row.name ? <span className="text-sm font-bold text-slate-700">{row.name}</span> : null}
                       </div>
                       <div className="mt-2 font-black text-slate-950">{row.title ?? "Untitled notification"}</div>
                       <div className="mt-1 text-sm text-slate-600">{row.body ?? "--"}</div>
@@ -265,6 +234,42 @@ export default function AdminNotificationsPage() {
           </div>
         </div>
       </section>
+
+      <div className="ad-head"><h2 className="text-xl font-black">Notification check</h2><p>Is someone not getting notifications? Check your own device or send a test to one person.</p></div>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="moovu-card-interactive p-5">
+          <div className="moovu-section-title">Current admin device</div>
+          <h2 className="mt-2 text-2xl font-black text-slate-950">Token status</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            Active tokens: {status?.activeTokenCount ?? 0}
+          </p>
+
+          <div className="mt-4 space-y-3">
+            {(status?.tokens ?? []).length === 0 ? (
+              <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+                No saved admin tokens found for this account yet.
+              </div>
+            ) : (
+              status!.tokens!.map((token) => (
+                <div key={token.id} className="rounded-2xl border border-[var(--moovu-border)] bg-white p-4 text-sm">
+                  <div className="font-black text-slate-950">{token.token}</div>
+                  <div className="mt-1 text-xs text-slate-500">
+                    {token.platform ?? "unknown"} · {token.app_source ?? "no source"} · {token.is_active ? "active" : "inactive"}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <button type="button" onClick={() => void loadStatus()} className="moovu-btn moovu-btn-secondary mt-4">
+            Refresh token status
+          </button>
+        </div>
+
+      </section>
+
+      <NotificationPersonTest />
     </main>
   );
 }

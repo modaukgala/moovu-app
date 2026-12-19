@@ -36,6 +36,46 @@ async function recentBroadcast(db: Db, role: BroadcastRole) {
   return data?.[0]?.created_at as string | undefined;
 }
 
+/** Resolve one chosen customer or driver to their app login. */
+async function resolvePerson(db: Db, kind: BroadcastRole, id: string) {
+  if (kind === "customer") {
+    const { data } = await db.from("customers").select("auth_user_id,first_name,last_name").eq("id", id).maybeSingle();
+    return data?.auth_user_id ? { userId: String(data.auth_user_id), name: `${data.first_name ?? ""} ${data.last_name ?? ""}`.trim() || "Customer" } : null;
+  }
+  const [{ data: account }, { data: driver }] = await Promise.all([
+    db.from("driver_accounts").select("user_id").eq("driver_id", id).maybeSingle(),
+    db.from("drivers").select("first_name,last_name").eq("id", id).maybeSingle(),
+  ]);
+  return account?.user_id ? { userId: String(account.user_id), name: `${driver?.first_name ?? ""} ${driver?.last_name ?? ""}`.trim() || "Driver" } : null;
+}
+
+type HistoryRow = { event_key: string | null; role: string | null; title: string | null; body: string | null; delivery_status: string | null; created_at: string };
+
+/** Past broadcasts (last 30 days), one line each: what was sent, to which group, how many people. */
+async function broadcastHistory(db: Db) {
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const rows: HistoryRow[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await db.from("app_notifications").select("event_key,role,title,body,delivery_status,created_at")
+      .like("event_key", "broadcast:%").gte("created_at", since).order("created_at", { ascending: false }).range(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...((data ?? []) as HistoryRow[]));
+    if (!data || data.length < 1000) break;
+  }
+  const groups = new Map<string, { id: string; role: string; title: string; body: string; sentAt: string; people: number; reached: number; noPhone: number }>();
+  for (const row of rows) {
+    const key = String(row.event_key);
+    if (key.startsWith("broadcast:admin:")) continue;
+    const g = groups.get(key) ?? { id: key, role: String(row.role ?? ""), title: row.title ?? "", body: row.body ?? "", sentAt: row.created_at, people: 0, reached: 0, noPhone: 0 };
+    g.people += 1;
+    if (row.delivery_status === "sent") g.reached += 1;
+    if (row.delivery_status === "no_tokens") g.noPhone += 1;
+    if (row.created_at < g.sentAt) g.sentAt = row.created_at;
+    groups.set(key, g);
+  }
+  return [...groups.values()].sort((a, b) => b.sentAt.localeCompare(a.sentAt)).slice(0, 30);
+}
+
 async function guard(req: Request) {
   const auth = await requireAdminUser(req);
   if (!auth.ok) return { error: NextResponse.json({ ok: false, error: auth.error }, { status: auth.status }) };
@@ -50,6 +90,9 @@ export async function GET(req: Request) {
   const { auth, error } = await guard(req);
   if (error) return error;
   try {
+    if (new URL(req.url).searchParams.get("history") === "1") {
+      return NextResponse.json({ ok: true, history: await broadcastHistory(auth.supabaseAdmin) }, { headers: NO_STORE });
+    }
     const [customers, drivers] = await Promise.all([
       reachableUserIds(auth.supabaseAdmin, "customer"),
       reachableUserIds(auth.supabaseAdmin, "driver"),
@@ -61,9 +104,9 @@ export async function GET(req: Request) {
 }
 
 /**
- * POST { audience, title, body, mode: "test" | "send", confirmRecipients }
+ * POST { audience, title, body, mode: "test" | "send" | "person", confirmRecipients, kind, id }
  * "test" sends only to the admin's own devices. "send" goes to everyone in the group and needs
- * confirmRecipients to match the count the admin was shown.
+ * confirmRecipients to match the count the admin was shown. "person" goes to one customer or driver.
  */
 export async function POST(req: Request) {
   const { auth, error } = await guard(req);
@@ -87,6 +130,26 @@ export async function POST(req: Request) {
       explanation: delivered > 0
         ? "Test sent to your own phone. Check how it looks before sending to everyone."
         : "The test didn't reach your phone. Turn on notifications for this admin login (button at the top of this page) and try again.",
+    }, { headers: NO_STORE });
+  }
+
+  if (raw.mode === "person") {
+    const kind = raw.kind === "customer" || raw.kind === "driver" ? raw.kind : null;
+    const personId = String(raw.id ?? "");
+    if (!kind || !/^[0-9a-f-]{36}$/i.test(personId)) return NextResponse.json({ ok: false, error: "Choose a customer or driver." }, { status: 400 });
+    const person = await resolvePerson(db, kind, personId);
+    if (!person) return NextResponse.json({ ok: false, error: "This person has no app login linked, so they can't get notifications." }, { status: 404 });
+    const result = await sendPushSafe({
+      userIds: [person.userId], role: kind, title, body, url: landingUrl(kind),
+      data: { type: "admin_direct", sent_by: auth.user.id }, notificationEventKey: `direct:${kind}:${id}`,
+    });
+    const delivered = Number(result.delivered ?? 0);
+    console.info("[broadcast] direct message", { by: auth.user.id, kind, personId, delivered });
+    return NextResponse.json({
+      ok: true, person: true, delivered,
+      explanation: delivered > 0
+        ? `Sent to ${person.name} (${delivered} phone${delivered === 1 ? "" : "s"}).`
+        : `${person.name} has no phone that can receive notifications. Ask them to open MOOVU, sign in and allow notifications.`,
     }, { headers: NO_STORE });
   }
 
