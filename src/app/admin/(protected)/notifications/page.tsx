@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import NotificationBroadcast from "@/components/admin/NotificationBroadcast";
 import NotificationPersonTest from "@/components/admin/NotificationPersonTest";
 import EnableNotificationsButton from "@/components/EnableNotificationsButton";
 import CenteredMessageBox from "@/components/ui/CenteredMessageBox";
@@ -137,13 +138,15 @@ export default function AdminNotificationsPage() {
       <section className="ad-card">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="ad-head">
-            <h1>Notification check</h1>
+            <h1>Notifications</h1>
             <p>Use this when someone says they aren&apos;t getting notifications. It shows whether this device can receive alerts, and lets you send a test notification to admins, drivers or customers to see if it arrives.</p>
           </div>
 
           <EnableNotificationsButton role="admin" variant="inline" />
         </div>
       </section>
+
+      <NotificationBroadcast />
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="moovu-card-interactive p-5">
